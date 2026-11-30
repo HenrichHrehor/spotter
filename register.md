@@ -1,0 +1,22 @@
+# Register — Spotter
+
+Denník tohto projektu. Jeden riadok je jedna práca alebo trvalý nástroj.
+Konkrétne nehnuteľnosti a obchodné podklady sa sem nevypisujú.
+
+Horný zoznam všetkých projektov je v priečinku `znalosti` vedľa tohto projektu.
+
+## Účel
+
+Investičný prehľad nehnuteľností. Vstup ostáva v priečinkoch podkladov, na stránke je prehľad.
+
+## Nástroje
+
+| Čo | Kde | Poznámka |
+|---|---|---|
+| Prehľad | `index.html` | Názov stránky: Investičný prehľad nehnuteľností. |
+| Podklady | `Initial Data/`, `Obchodné priestory_input/` | Do registra patrí len práca, nie zoznam priestorov. |
+
+## Záznamy
+
+| Dátum | Čo | Kde |
+|---|---|---|
