@@ -51,6 +51,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#f8fafc}
 .citylist button.arch{color:#94a3b8}
 .citylist button.arch span{font-size:11px;margin-left:6px}
 .citylist button:hover,.citylist button.on{background:#eef5ff}
+#addm textarea,#addm input[type=text]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-family:inherit}
+#addm textarea{min-height:180px;resize:vertical}
+#addm label{display:block;font-size:12px;text-transform:uppercase;color:#64748b;margin:10px 0 4px}
+#addmsg{font-size:13px;margin-top:10px;color:#1e293b}
 @media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.ag{grid-template-columns:1fr}}
 @page{size:A4 portrait;margin:15mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -83,6 +87,7 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <h3>Zoradiť</h3><select id="sort"><option value="rank">Odporúčanie</option><option value="pa">Cena ↑</option><option value="pd">Cena ↓</option><option value="sa">€/m² ↑</option><option value="yd">Výnos ↓</option><option value="ra">Riziko ↑</option><option value="ms">Zhoda s benchmarkom ↓</option></select>
  <button class="btn g" onclick="reset()">Reset filtrov</button>
  <button class="btn" style="width:100%;margin-top:8px" onclick="window.print()">🖨️ Tlačiť prehľad (A4)</button>
+ <button class="btn" style="width:100%;margin-top:8px;background:#0f766e" onclick="openAdd()">Vložiť inzerát</button>
 </aside>
 <main>
  <div class="tabs noprint"><button id="tabAct" class="tab on" onclick="setTab('act')">Aktívne (<span id="nAct"></span>)</button><button id="tabSold" class="tab" onclick="setTab('sold')">📦 Archív (<span id="nSold"></span>)</button><span id="tabhint"></span></div>
@@ -93,6 +98,17 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>#</th><th>Nehnuteľnosť</th><th>Vlastn.</th><th>Plocha</th><th>€/m²</th><th>Cena</th><th>Hrubý výnos</th><th>Zhoda 🎯</th><th>Riziko</th><th class="noprint">Predané</th><th class="noprint"></th></tr></thead><tbody id="tb"></tbody></table></div>
  <div class="pag noprint" id="pag"></div>
 </main></div>
+
+<div id="addm" class="modal noprint"><div class="mc" style="max-width:640px"><span class="x" onclick="closeAdd()">&times;</span>
+ <h2 style="color:#0056b3">Vložiť inzerát</h2>
+ <p style="color:#666;font-size:13px;margin-top:6px">Cena a plocha sa berú z textu. Čo v texte nie je, ostane neuvedené. Uloží sa v tomto prehliadači.</p>
+ <label for="addTitle">Názov</label><input type="text" id="addTitle">
+ <label for="addCity">Lokalita</label><input type="text" id="addCity" placeholder="Mesto, ulica">
+ <label for="addText">Text inzerátu</label><textarea id="addText"></textarea>
+ <label for="addUrl">Odkaz na inzerát</label><input type="text" id="addUrl" placeholder="https://..." onkeydown="if(event.key==='Enter')submitAdd()">
+ <div style="margin-top:14px;text-align:right"><button class="btn" onclick="submitAdd()">Spracovať</button></div>
+ <div id="addmsg"></div>
+</div></div>
 
 <div id="modal" class="modal"><div class="mc"><span class="x" onclick="closeM()">&times;</span>
  <h2 id="mt" style="color:#0056b3"></h2><p id="ms" style="color:#666;font-size:13px"></p>
@@ -124,10 +140,10 @@ const P=[
 {id:'KE-14',ind:'own',rank:14,title:'Obchodný priestor 51 m² (Sokolovská ul.)',city:'Košice',price:150000,sqm:51,ownership:'Osobné',date:'02.10.2026',contact:'Diana (0940 000 000)',phone:'0940000000',rl:2,rent:null,content:'Nebytový priestor v zateplenom bytovom dome, 51 m2. Samostatný vstup z exteriéru. Vhodné na obchod, služby alebo kanceláriu.',risk:'Hodnotenie 2/5 (nízke) prevzaté zo zjednodušeného zoznamu. Podrobný popis z inzerátu chýba.',yield:'Nájomné nie je uvedené, výnos sa nedá vypočítať.',usage:'<strong>Súčasné:</strong> Potraviny.<br><strong>Alternatíva:</strong> Služby, kancelária (podľa inzerátu).'},
 {id:'KE-15',ind:'complex',ft:2,dw:true,st:'adj',rank:15,title:'Nový nebytový priestor 60 m² (Lorinčík-Háje)',city:'Košice - Lorinčík-Háje',price:170000,sqm:60,ownership:'Osobné',date:'18.10.2026',contact:'Branislav Čuri - Branislav Čuri Reality (+421 918 783 223)',phone:'+421918783223',rl:2,rent:null,content:'NA PREDAJ NOVÝ NEBYTOVÝ PRIESTOR - KOŠICE, LORINČÍK-HÁJE<br><br>Realitná kancelária BRANISLAV ČURI REALITY ponúka na predaj moderný nebytový priestor s výmerou 60 m², situovaný na prízemí novostavby v tichej a vyhľadávanej lokalite Košice – Lorinčík-Háje. Ide o takmer nepoužívaný priestor vo výbornom technickom stave, ktorý je pripravený na okamžité využitie.<br><br><b>Dispozícia:</b> priestranná hlavná miestnosť s kuchynským kútom (chladnička s mrazničkou, mikrovlnná rúra), chodba, kúpeľňa (so sprchovacím kútom), samostatná toaleta.<br><br><b>Technické vybavenie:</b> klimatizácia, poplašné zariadenie, ústredné kúrenie, napojenie na elektrinu, vodovod. Nebytový priestor je nezariadený, čo umožňuje jeho flexibilné prispôsobenie.<br><br><b>Využitie:</b> Priestor je ideálny na kancelárske účely alebo pre oblasť služieb (kozmetika, masáže, poradenstvo, atď.).<br><br><b>Parkovanie:</b> V cene je zahrnuté 1 samostatné vonkajšie parkovacie miesto v blízkosti bytového domu.<br><br><b>Lokalita:</b> Lorinčík-Háje je novovzniknutá rezidenčná štvrť s rastúcou občianskou vybavenosťou a výborným prístupom do centra mesta. Lokalita ponúka pokojné prostredie v prírode, a zároveň dostupnosť MHD aj prepojovaciu cestu na Košice-Pereš a Košice‑Západ.<br><br><b>Cena:</b> 170 000,- Eur. Cena je vrátane parkovacieho miesta.<br><br>Pre viac informácií alebo záujem o obhliadku nás neváhajte kontaktovať na telefónnom čísle: +421 918 783 223 Ing. Branislav Čuri<br><br>Kontakt: Branislav Čuri<br>Lokalita: 040 11 Košice<br>Cena: 170 000 €<br>Videlo: 301 ľudí',risk:'Nízke až stredné riziko (môj odhad, inzerát riziká neuvádza): novostavba v dobrom stave, ale tichá rezidenčná štvrť s nepreukázaným dopytom po prenájme a bez nájomcu.',yield:'Nájomné ani nájomca nie sú uvedené, výnos sa nedá vypočítať.',usage:'<strong>Súčasné:</strong> Takmer nepoužívaný, nezariadený priestor (kuchynský kút, kúpeľňa, klimatizácia, alarm); v cene 1 parkovacie miesto.<br><strong>Alternatíva:</strong> Kancelárie, služby (kozmetika, masáže, poradenstvo).<br><strong>Doplnené mnou:</strong> celý priestor je z ulice plne presklený (výklad); sklad je možný po úprave.'},
 {id:'ZV-01',ind:'building',st:true,tn:true,rank:16,title:'Polyfunkčná budova s pozemkom 593 m² (Šoltésovej)',city:'Zvolen - ul. E. M. Šoltésovej',price:395000,sqm:593,ownership:'Osobné',date:'24.10.2026',contact:'Ing. Roman Cerha (0915 550 324)',phone:'0915550324',url:'https://reality.bazos.sk/inzerat/196803217/predam-polyfunkcnu-budovu-sirsie-centrum-zvolena.php',rl:3,rent:null,content:'V uzavretom dvore na ul. E. M. Šoltésovej ponúkam na predaj väčšiu polyfunkčnú budovu spolu s priľahlými pozemkami o výmere 593 m2. Stavba bola daná do užívania v r. 1967 – pôvodne ako kotolňa. Súčasný majiteľ ju v posledných rokoch značne rekonštruoval a zmenil pôvodný účel. Momentálne je plne využívaná viacerými nájomníkmi. V objekte nájdeme kompletne vybavenú auto-elektrikársku dielňu , skladové priestory a dve novovybudované bytové jednotky. Pred budovou máme vytvorené parkovacie miesta na vlastnom pozemku. V objekte je plánovaná výstavba ďalších bytových jednotiek – projektová dokumentácie je zahrnutá v cene. Presnú polohu a použité stavebné materiály zašlem na vyžiadanie. Rekonštrukčné práce a modernizácia nehnuteľnosti prebieha naďalej. Predajná cena 395.000 bez DPH je stanovená na súčasný stav. Kontakt: Ing. ROMAN CERHA ,0915 550324. Viac foto a nehnuteľností nájdete na: focusreality.sk<br><br>Kontakt: Ing. Roman Cerha, 0915 550324<br>Lokalita: 960 01 Zvolen<br>Cena: 395 000 €<br>Videlo: 40 ľudí<br>Inzerát: <a href="https://reality.bazos.sk/inzerat/196803217/predam-polyfunkcnu-budovu-sirsie-centrum-zvolena.php" target="_blank" rel="noopener">https://reality.bazos.sk/inzerat/196803217/predam-polyfunkcnu-budovu-sirsie-centrum-zvolena.php</a>',risk:'Stredné riziko (môj odhad, inzerát riziká neuvádza): stavba z r. 1967, pôvodne kotolňa, rekonštrukcia stále prebieha a uvedená cena je bez DPH. Objekt je už plne využitý viacerými nájomníkmi.',yield:'Nájomné nie je uvedené, hrubý výnos sa nedá vypočítať. Inzerát len uvádza, že budova je plne využitá viacerými nájomníkmi.',usage:'<strong>Súčasné:</strong> Auto-elektrikárska dielňa, skladové priestory a dve bytové jednotky; parkovanie na vlastnom pozemku.<br><strong>Alternatíva:</strong> Ďalšie byty podľa projektovej dokumentácie zahrnutej v cene.<br><strong>Poznámka k ploche:</strong> 593 m² je v inzeráte výmera priľahlých pozemkov, nie samostatne uvedená podlahová plocha budovy.'}
+,
+{id:'PB-01',ind:'complex',dw:true,st:true,tn:true,rank:17,title:'Obchodný priestor 131 m² s veľkými výkladmi (Štúrova)',city:'Považská Bystrica - Štúrova 34/6, Stred',price:184000,sqm:131,ownership:'Osobné',date:'30.12.2026',contact:'Ing. Jozef Jurčacko, Hypo Consulting - reality (telefón v inzeráte skrytý)',phone:'',url:'https://reality.bazos.sk/inzerat/198955539/obchodny-priestor-131-m-s-velkymi-vykladmi.php',video:'https://youtube.com/watch?v=DvBkhboIvwY',rl:null,rent:[1000,1000],content:'Považská Bystrica Obchodný priestor 131 m² s veľkými výkladmi - [30.12. 2026]<br><br>Typ: Obchodné priestory<br>Ulica: Štúrova<br>Mestská časť: Stred<br>Obec: Považská Bystrica<br><br>Ponúkame na predaj priestranný komerčný priestor s celkovou výmerou 131 m² na prízemí bytového domu na frekventovanej adrese Štúrova 34/6 (časť Stred) v priamom centre Považskej Bystrice. Vďaka veľkým výkladom orientovaným priamo do ulice, vysokým stropom a dvom samostatným vstupom je priestor okamžite pripravený pre obchod, showroom, klientske centrum, ambulanciu alebo služby.<br><br>Hlavné výhody priestoru:<br><br>• Výborná viditeľnosť a dostupnosť: Prízemie s priamym bezbariérovým vstupom z ulice Štúrova a tromi veľkými presklenými výkladmi s priestorom na svetelnú reklamu.<br><br>• Zadný zásobovací a personálny vstup: Prístup zo zadnej strany budovy z ulice Stred (ideálne na zásobovanie tovarom alebo súkromný vstup pre zamestnancov).<br><br>• Predaj BEZ DPH: Uvedená cena je konečná (výhodné pre neplatcov DPH, živnostníkov, lekárov a drobných investorov).<br><br>• Nízke prevádzkové náklady: Mesačné zálohové platby sú len 300 €.<br><br>• Technický stav: V priestore je nové kúrenie (radiátory), čiastočne rekonštruovaná elektroinštalácia, odolná dlažba v celej predajni aj zázemí a moderné LED osvetlenie v predajnej časti.<br><br>Dispozícia (7 miestností – viď priložený pôdorys):<br><br>• Veľká predajná plocha: Priestranná miestnosť s výkladmi do ulice (hĺbka 5,5 m), presvetlená denným svetlom a doplnená LED svietidlami.<br><br>• Dve samostatné kancelárie: Každá s rozmermi cca 3,45 × 2,93 m, oddelené od ruchu predajne.<br><br>• Dielňa / servisná miestnosť / sklad: Samostatný priestranný trakt (cca 5,9 × 3,18 m) priamo prepojený s predajňou.<br><br>• Kompletné zázemie: Chodba so zadným vstupom a bezpečnostnou mrežou, archív/príručný sklad, kuchynka a samostatné WC. Objekt je zabezpečený alarmom na políciu.<br><br>Možnosti využitia:<br><br>• Predajňa, vzorkovňa (showroom) alebo výdajné miesto e-shopu<br><br>• Zdravotnícka ambulancia, lekáreň, optika alebo fyzioterapia<br><br>• Kozmetický, kadernícky alebo masážny salón<br><br>• Klientske centrum, poisťovňa, realitná či účtovná kancelária<br><br>Priestor je kúpou voľný a pripravený na okamžité odovzdanie. Pre viac informácií alebo dohodnutie obhliadky ma neváhajte kontaktovať.<br><br>Možnosť prenájmu:<br><br>Predajňu je možné si prenajať. Nájomné je 1000 Eur/ mesiac, depozit 1000 Eur.<br><br>Video: https://youtube.com/watch?v=DvBkhboIvwY<br><br>Status: aktívne<br>Vlastníctvo: osobné<br>Úžitková plocha: 131 m2<br>Zastavaná plocha: 131 m2<br>Podlahová plocha: 131 m2<br>Stav: čiastočne prerobený<br>Celková plocha: 131 m2<br><br>Meno:<br>Ing. Jozef Jurčacko , Hypo Consulting - reality, s<br><br>Telefón:<br>+42... zobraz číslo<br><br>Lokalita: 017 01 Považská Bystrica<br>Videlo: 87 ľudí<br>Cena: 184 000 €',risk:'Riziko inzerát neuvádza. Priestor je na prízemí bytového domu, kúpou voľný, cena 184 000 € je bez DPH a podľa inzerátu konečná.',yield:'Ponúkané nájomné 1 000 €/mesiac. Hrubý výnos je z tejto sumy, zálohové platby 300 €/mesiac do výnosu nevstupujú.',usage:'<strong>Súčasné:</strong> Voľný obchodný priestor na prízemí, 7 miestností, tri výklady do ulice, sklad a zázemie.<br><strong>Alternatíva:</strong> Predajňa, showroom, ambulancia, salón alebo kancelária podľa inzerátu.'}
 ];
-try{const sv=JSON.parse(localStorage.getItem('reality_sold')||'{}');P.forEach(p=>{if(p.id in sv)p.sold=sv[p.id]})}catch(e){}
 let curId=null;
-P.forEach(p=>{p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;});
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('sk-SK'),RC=['','#28a745','#8bc34a','#f0ad4e','#d9534f','#d9534f'];
 let cur=[],base=[],tab='act',page=1;const PER=10;
 const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
@@ -184,13 +200,14 @@ function openM(id){
  $('mm').innerHTML=`<div><b>Cena:</b> <span class="price">${fmt(p.price)} €</span></div><div><b>Plocha:</b> ${p.sqm} m²</div><div><b>€/m²:</b> ${fmt(p.ppm)} (${p.ppm>md?'+':''}${Math.round((p.ppm/md-1)*100)} % vs. medián)</div><div><b>Hrubý výnos:</b> ${p.y!==null?p.y.toFixed(1)+' %':'n/a'}</div><div><b>Riziko:</b> ${p.rl==null?'n/a':p.rl+'/5'}</div><div><b>Vlastníctvo:</b> ${p.ownership}</div><div><b>Kontakt:</b> ${p.contact}</div><div><b>Dátum:</b> ${p.date}</div>`+(p.url?`<div><b>Inzerát:</b> <a href="${p.url}" target="_blank" rel="noopener">Otvoriť pôvodný inzerát ↗</a></div>`:'');
  $('mr').innerHTML=p.risk;$('my').innerHTML=p.yield;$('mu').innerHTML=p.usage;$('mb').innerHTML=bd(p);curId=p.id;$('msold').checked=!!p.sold;$('adtxt').innerHTML=(p.content||'<i>Text inzerátu zatiaľ nebol doplnený.</i>')+(p.url?'<br><a href="'+p.url+'" target="_blank" rel="noopener">Otvoriť pôvodný inzerát ↗</a>':'');$('adbox').style.display='none';$('adbtn').textContent='📄 Zobraziť inzerát';$('mc').href='tel:'+p.phone;
  $('mlinkbtn').style.display=p.url?'inline-block':'none';if(p.url)$('mlinkbtn').href=p.url;
+ $('mc').style.display=p.phone?'inline-block':'none';if(p.phone)$('mc').href='tel:'+p.phone;
  $('mv').style.display=p.video?'inline-block':'none';if(p.video)$('mv').href=p.video;
  $('modal').style.display='block';
 }
 function setSold(id,v){const p=P.find(x=>x.id===id);p.sold=v;try{const o={};P.forEach(x=>o[x.id]=!!x.sold);localStorage.setItem('reality_sold',JSON.stringify(o))}catch(e){}const pg=page;apply();page=pg;table()}
 function toggleAd(){const b=$('adbox'),o=b.style.display==='none';b.style.display=o?'block':'none';$('adbtn').textContent=o?'✖ Zatvoriť inzerát':'📄 Zobraziť inzerát'}
 function closeM(){$('modal').style.display='none'}
-window.onclick=e=>{if(e.target===$('modal'))closeM()};
+window.onclick=e=>{if(e.target===$('modal'))closeM();if(e.target===$('addm'))closeAdd()};
 function bench(){return{city:$('bcity').value.trim().toLowerCase(),min:+$('bmin').value,max:+$('bmax').value,price:+$('bprice').value,dw:$('bdw').checked,st:$('bst').checked,tn:$('bte').checked,ind:$('bin').checked,ft:+$('bft').value}}
 function score(p,B){
  const parts=[],add=(label,max,f,note,unk)=>parts.push({label,max,pts:max*f,note,st:unk?'unk':f>=1?'ok':f>0?'part':'no'});
@@ -213,7 +230,7 @@ function score(p,B){
 function msBadge(v){return`<span class="ms" style="background:${v>=75?'#28a745':v>=50?'#f0ad4e':'#d9534f'}">${v}</span>`}
 function bd(p){const I={ok:'✅',part:'🟡',no:'❌',unk:'❔'};
  return`<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:10px"><b>🎯 Zhoda s benchmarkom: ${msBadge(p.ms)} / 100</b> <span style="color:#666">(${p.sc.raw} z ${p.sc.mx} bodov)</span><table style="margin-top:6px;font-size:12px">${p.sc.parts.map(x=>`<tr><td style="padding:3px 6px;border:0">${I[x.st]} ${x.label}</td><td style="padding:3px 6px;border:0;color:#555">${x.note}</td><td style="padding:3px 6px;border:0;text-align:right">${Math.round(x.pts)}/${x.max}</td></tr>`).join('')}</table></div>`}
-function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=400000;$('smax').value=6000;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='rank';$('citylist').style.display='none';apply()}
+function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='rank';$('citylist').style.display='none';apply()}
 function cityName(city){return city.split(' - ')[0].replace(/\s+(?:I|II|III|IV|V|VI|VII|VIII|IX|X)$/,'').trim()}
 let cityHi=-1;
 function cityGroups(){
@@ -239,5 +256,72 @@ function cityKey(e){
 }
 ['q','bcity','bmin','bmax','bprice'].forEach(i=>$(i).oninput=apply);['own','pmax','smax','amin','rmax','yonly','sort','msmin','bdw','bst','bte','bin','bft'].forEach(i=>$(i).onchange=$(i).oninput=apply);
 $('loc').oninput=()=>{apply();showCities()};$('loc').onfocus=showCities;$('loc').onblur=()=>setTimeout(()=>$('citylist').style.display='none',150);$('loc').onkeydown=cityKey;
+function escHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function openAdd(){$('addmsg').textContent='';$('addm').style.display='block'}
+function closeAdd(){$('addm').style.display='none'}
+function parseNum(s){return +String(s).replace(/\s/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',','.')}
+function cityCode(city){
+ const map={'Bratislava':'BA','Košice':'KE','Považská Bystrica':'PB','Žilina':'ZA','Zvolen':'ZV','Prešov':'PO','Prievidza':'PD','Dolný Kubín':'DK','Nová Dubnica':'ND','Ružomberok':'RK','Nemšová':'NM','Lučenec':'LC'};
+ const name=cityName(city);if(map[name])return map[name];
+ const plain=name.normalize('NFD').replace(/\p{M}/gu,'').replace(/[^A-Za-z]/g,'').toUpperCase();
+ return plain.slice(0,2)||'XX';
+}
+function nextId(code){
+ let n=0;P.forEach(p=>{if(p.id.slice(0,2)===code)n=Math.max(n,+p.id.slice(3)||0)});
+ return code+'-'+String(n+1).padStart(2,'0');
+}
+function fitFilters(){
+ const maxP=Math.max(400000,...P.map(p=>p.price)),maxS=Math.max(6000,...P.map(p=>p.ppm)),maxA=Math.max(300,...P.map(p=>p.sqm));
+ $('pmax').max=Math.ceil(maxP/5000)*5000;$('smax').max=Math.ceil(maxS/100)*100;$('amin').max=Math.ceil(maxA/10)*10;
+}
+function parseListing(title,city,text,link){
+ const t=text.replace(/\u00a0/g,' ');
+ const priceM=t.match(/Cena:\s*([\d\s.]+)/i)||t.match(/([\d][\d\s.]{2,})\s*€/);
+ const areaM=t.match(/Úžitková plocha:\s*([\d\s.,]+)/i)||t.match(/výmerou\s*([\d\s.,]+)\s*m/i)||t.match(/([\d]+(?:[.,]\d+)?)\s*m(?:2|²)/i);
+ const price=priceM?parseNum(priceM[1]):0,sqm=areaM?parseNum(areaM[1]):0;
+ if(!(price>0))return {err:'V texte chýba cena.'};
+ if(!(sqm>0))return {err:'V texte chýba plocha.'};
+ const rentM=t.match(/[Nn]ájomné(?:\s+je)?\s*([\d\s]+)\s*(?:Eur|€)/);
+ const rent=rentM?[parseNum(rentM[1]),parseNum(rentM[1])]:null;
+ const phoneM=t.match(/(?:\+421|0)\s*\d(?:[\s]*\d){8}/);
+ const phone=phoneM?phoneM[0].replace(/\s/g,''):'';
+ const given=(link||'').trim();
+ if(given&&!/^https?:\/\//i.test(given))return {err:'Odkaz musí začínať na http:// alebo https://.'};
+ const urlM=t.match(/https?:\/\/(?!youtube\.com|www\.youtube\.com|youtu\.be)\S+/i);
+ const videoM=t.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/i);
+ const dateM=(title+' '+t).match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+ const now=new Date(),date=dateM?String(dateM[1]).padStart(2,'0')+'.'+String(dateM[2]).padStart(2,'0')+'.'+dateM[3]:String(now.getDate()).padStart(2,'0')+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+now.getFullYear();
+ const own=/Vlastníctvo:\s*nájom/i.test(t)||(/\bnájom\b/i.test(t)&&!/predaj|osobné/i.test(t))?'Nájom':'Osobné';
+ const nameM=t.match(/Meno:\s*([^\n]+)/i);
+ const low=t.toLowerCase();
+ const dw=/výklad/.test(low)?true:null;
+ const st=/sklad/.test(low)?true:null;
+ const tn=/nájomc|prenaja|prenájom|nájomné/.test(low)?true:null;
+ const ind=/bytov(?:ého|om)\s+dom|v komplexe|polyfunkčn(?:om|ého)\s+areál/.test(low)?'complex':(/samostatn(?:á|ej)\s+budov/.test(low)?'building':null);
+ const code=cityCode(city),id=nextId(code);
+ const y=rent?((rent[0]+rent[1])/2*12/price*100):null;
+ return {p:{id,rank:Math.max(0,...P.map(x=>x.rank))+1,title,city,price,sqm,ownership:own,date,contact:(nameM?nameM[1].trim():'neuvedený')+(phone?' ('+phone+')':' (telefón v texte nie je)'),phone,url:given||(urlM?urlM[0].replace(/[),.;]+$/,''):undefined),video:videoM?videoM[0]:undefined,rl:null,rent,dw,st,tn,ind,ft:null,content:escHtml(t).replace(/\n/g,'<br>'),risk:'Riziko inzerát neuvádza.',yield:rent?('Nájomné '+fmt(rent[0])+' €/mesiac podľa textu inzerátu.'):'Nájomné nie je uvedené, výnos sa nedá vypočítať.',usage:'Využitie je prevzaté z vloženého textu inzerátu. Údaje, ktoré text neuvádza, ostali neuvedené.',sold:false}};
+}
+function submitAdd(){
+ const title=$('addTitle').value.trim(),city=$('addCity').value.trim(),text=$('addText').value.trim(),link=$('addUrl').value.trim();
+ if(!title||!city||!text){$('addmsg').textContent='Vyplň názov, lokalitu aj text inzerátu.';return}
+ const r=parseListing(title,city,text,link);
+ if(r.err){$('addmsg').textContent=r.err;return}
+ const p=r.p;p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;
+ P.push(p);
+ try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.push(p);localStorage.setItem('reality_added',JSON.stringify(extra))}catch(e){}
+ fitFilters();
+ if(p.price>+$('pmax').value)$('pmax').value=p.price;
+ if(p.ppm>+$('smax').value)$('smax').value=p.ppm;
+ if(p.sqm<+$('amin').value)$('amin').value=0;
+ tab='act';apply();
+ const at=cur.findIndex(x=>x.id===p.id);if(at>=0){page=Math.floor(at/PER)+1;table()}
+ $('addmsg').textContent='Pridané '+p.id+': '+fmt(p.price)+' €, '+p.sqm+' m²'+(p.y!=null?', výnos '+p.y.toFixed(1)+' %':'')+(p.url?', odkaz uložený':'')+'. Ponuka je v porovnaní.';
+ $('addTitle').value='';$('addCity').value='';$('addText').value='';$('addUrl').value='';
+}
+try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('reality_sold')||'{}');P.forEach(p=>{if(p.id in sv)p.sold=sv[p.id]})}catch(e){}
+P.forEach(p=>{p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;});
+fitFilters();
 apply();
 </script></body></html>

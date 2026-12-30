@@ -20,3 +20,4 @@ Investičný prehľad nehnuteľností. Vstup ostáva v priečinkoch podkladov, n
 
 | Dátum | Čo | Kde |
 |---|---|---|
+| 30.12.2026 | Okno na vloženie inzerátu a spracovanie nového podkladu | `index.html` |
