@@ -23,7 +23,7 @@ aside input[type=range]{width:100%}aside input[type=number]{width:100%;padding:6
 .kpi small{color:#64748b;font-size:11px;text-transform:uppercase}.kpi b{display:block;font-size:19px;margin-top:2px}
 .card{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:12px;margin-bottom:12px}
 .card h3{font-size:14px;margin-bottom:6px}
-.tabs{display:flex;gap:8px;align-items:center;margin-bottom:12px}.tab{padding:9px 18px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;font-weight:bold;color:#334155;font-size:14px}.tab.on{background:#0056b3;color:#fff;border-color:#0056b3}#tabhint{font-size:12px;color:#64748b}.legend{font-size:11px;color:#555;margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 8px}
+.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.tab{padding:9px 18px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;font-weight:bold;color:#334155;font-size:14px}.tab.on{background:#0056b3;color:#fff;border-color:#0056b3}#tabAdd{background:#0f766e;color:#fff;border-color:#0f766e}#tabAdd.on{background:#0b5f59;border-color:#0b5f59}#tabhint{font-size:12px;color:#64748b}.legend{font-size:11px;color:#555;margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 8px}
 #insights{font-size:13px;line-height:1.6}
 table{width:100%;border-collapse:collapse;font-size:13px}
 thead{background:#e9ecef}th{cursor:pointer;text-align:left;white-space:nowrap}
@@ -51,11 +51,11 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#f8fafc}
 .citylist button.arch{color:#94a3b8}
 .citylist button.arch span{font-size:11px;margin-left:6px}
 .citylist button:hover,.citylist button.on{background:#eef5ff}
-#addm textarea,#addm input[type=text]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-family:inherit}
-#addm textarea{min-height:180px;resize:vertical}
-#addm label{display:block;font-size:12px;text-transform:uppercase;color:#64748b;margin:10px 0 4px}
+#addpanel textarea,#addpanel input[type=text]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-family:inherit}
+#addpanel textarea{min-height:180px;resize:vertical}
+#addpanel label{display:block;font-size:12px;text-transform:uppercase;color:#64748b;margin:10px 0 4px}
 #addmsg{font-size:13px;margin-top:10px;color:#1e293b}
-@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.ag{grid-template-columns:1fr}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.ag{grid-template-columns:1fr}.tab{padding:8px 12px;font-size:13px}}
 @page{size:A4 portrait;margin:15mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{background:#fff;font-size:10pt}header,aside,.pag,.noprint,.x{display:none!important}
@@ -87,28 +87,28 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <h3>Zoradiť</h3><select id="sort"><option value="rank">Odporúčanie</option><option value="pa">Cena ↑</option><option value="pd">Cena ↓</option><option value="sa">€/m² ↑</option><option value="yd">Výnos ↓</option><option value="ra">Riziko ↑</option><option value="ms">Zhoda s benchmarkom ↓</option></select>
  <button class="btn g" onclick="reset()">Reset filtrov</button>
  <button class="btn" style="width:100%;margin-top:8px" onclick="window.print()">🖨️ Tlačiť prehľad (A4)</button>
- <button class="btn" style="width:100%;margin-top:8px;background:#0f766e" onclick="openAdd()">Vložiť inzerát</button>
 </aside>
 <main>
- <div class="tabs noprint"><button id="tabAct" class="tab on" onclick="setTab('act')">Aktívne (<span id="nAct"></span>)</button><button id="tabSold" class="tab" onclick="setTab('sold')">📦 Archív (<span id="nSold"></span>)</button><span id="tabhint"></span></div>
+ <div class="tabs noprint"><button id="tabAct" class="tab on" onclick="setTab('act')">Aktívne (<span id="nAct"></span>)</button><button id="tabSold" class="tab" onclick="setTab('sold')">📦 Archív (<span id="nSold"></span>)</button><button id="tabAdd" class="tab" onclick="setTab('add')">Vložiť inzerát</button><span id="tabhint"></span></div>
+ <div id="addpanel" class="card noprint" style="display:none">
+  <h3>Vložiť inzerát</h3>
+  <p style="color:#666;font-size:13px">Cena a plocha sa berú z textu. Čo v texte nie je, ostane neuvedené. Uloží sa v tomto prehliadači.</p>
+  <label for="addTitle">Názov</label><input type="text" id="addTitle">
+  <label for="addCity">Lokalita</label><input type="text" id="addCity" placeholder="Mesto, ulica">
+  <label for="addText">Text inzerátu</label><textarea id="addText"></textarea>
+  <label for="addUrl">Odkaz na inzerát</label><input type="text" id="addUrl" placeholder="https://..." onkeydown="if(event.key==='Enter')submitAdd()">
+  <div style="margin-top:14px"><button class="btn" style="background:#0f766e" onclick="submitAdd()">Vložiť</button></div>
+  <div id="addmsg"></div>
+ </div>
+ <div id="overview">
  <div class="kpis" id="kpis"></div>
  <div class="card"><h3>Mapa ponúk: plocha vs. cena za m²</h3><div id="chart"></div>
   <div class="legend"><i style="background:#28a745"></i>riziko 1<i style="background:#8bc34a"></i>2<i style="background:#f0ad4e"></i>3<i style="background:#d9534f"></i>4+ · prerušovaná čiara = medián €/m² · klik = detail · prerušovaný obrys = archív (ostáva v benchmarku)</div></div>
  <div class="card"><h3>Automatické zistenia</h3><div id="insights"></div></div>
  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>#</th><th>Nehnuteľnosť</th><th>Vlastn.</th><th>Plocha</th><th>€/m²</th><th>Cena</th><th>Hrubý výnos</th><th>Zhoda 🎯</th><th>Riziko</th><th class="noprint">Predané</th><th class="noprint"></th></tr></thead><tbody id="tb"></tbody></table></div>
  <div class="pag noprint" id="pag"></div>
+ </div>
 </main></div>
-
-<div id="addm" class="modal noprint"><div class="mc" style="max-width:640px"><span class="x" onclick="closeAdd()">&times;</span>
- <h2 style="color:#0056b3">Vložiť inzerát</h2>
- <p style="color:#666;font-size:13px;margin-top:6px">Cena a plocha sa berú z textu. Čo v texte nie je, ostane neuvedené. Uloží sa v tomto prehliadači.</p>
- <label for="addTitle">Názov</label><input type="text" id="addTitle">
- <label for="addCity">Lokalita</label><input type="text" id="addCity" placeholder="Mesto, ulica">
- <label for="addText">Text inzerátu</label><textarea id="addText"></textarea>
- <label for="addUrl">Odkaz na inzerát</label><input type="text" id="addUrl" placeholder="https://..." onkeydown="if(event.key==='Enter')submitAdd()">
- <div style="margin-top:14px;text-align:right"><button class="btn" onclick="submitAdd()">Spracovať</button></div>
- <div id="addmsg"></div>
-</div></div>
 
 <div id="modal" class="modal"><div class="mc"><span class="x" onclick="closeM()">&times;</span>
  <h2 id="mt" style="color:#0056b3"></h2><p id="ms" style="color:#666;font-size:13px"></p>
@@ -153,14 +153,16 @@ function apply(){
  const q=$('q').value.toLowerCase(),l=$('loc').value.toLowerCase(),o=$('own').value,pm=+$('pmax').value,sm=+$('smax').value,am=+$('amin').value,rm=+$('rmax').value,yo=$('yonly').checked,ss=tab,B=bench(),msm=+$('msmin').value;P.forEach(p=>{p.sc=score(p,B);p.ms=p.sc.total});
  $('pv').textContent=fmt(pm)+' €';$('sv').textContent=fmt(sm)+' €';$('av').textContent=am+' m²';$('msv').textContent=msm+'+';
  base=P.filter(p=>(p.title+p.contact+p.id).toLowerCase().includes(q)&&(p.city+p.title).toLowerCase().includes(l)&&(!o||p.ownership===o)&&p.price<=pm&&p.ppm<=sm&&p.sqm>=am&&(p.rl==null||p.rl<=rm)&&(!yo||p.y!==null)&&p.ms>=msm);
+ if(tab==='add'){syncAdd();tabs();return}
  cur=base.filter(p=>(ss==='sold')===!!p.sold);
  const s=$('sort').value;
  cur.sort({rank:(a,b)=>a.rank-b.rank,pa:(a,b)=>a.price-b.price,pd:(a,b)=>b.price-a.price,sa:(a,b)=>a.ppm-b.ppm,yd:(a,b)=>(b.y??-1)-(a.y??-1),ra:(a,b)=>(a.rl??9)-(b.rl??9)||a.rank-b.rank,ms:(a,b)=>b.ms-a.ms}[s]);
  page=1;render();
 }
-function tabs(){$('nAct').textContent=P.filter(p=>!p.sold).length;$('nSold').textContent=P.filter(p=>p.sold).length;$('tabAct').className='tab'+(tab==='act'?' on':'');$('tabSold').className='tab'+(tab==='sold'?' on':'');$('tabhint').textContent=tab==='sold'?'Odškrtnutím „Predané“ sa ponuka vráti medzi aktívne. Archív ostáva súčasťou benchmarku (medián, graf).':''}
-function setTab(t){tab=t;apply()}
-function render(){tabs();kpis();chart();insights();table();}
+function tabs(){$('nAct').textContent=P.filter(p=>!p.sold).length;$('nSold').textContent=P.filter(p=>p.sold).length;$('tabAct').className='tab'+(tab==='act'?' on':'');$('tabSold').className='tab'+(tab==='sold'?' on':'');$('tabAdd').className='tab'+(tab==='add'?' on':'');$('tabhint').textContent=tab==='sold'?'Odškrtnutím „Predané“ sa ponuka vráti medzi aktívne. Archív ostáva súčasťou benchmarku (medián, graf).':tab==='add'?'Vlož názov, lokalitu, text a odkaz. Potom stlač Vložiť.':''}
+function syncAdd(){const on=tab==='add';$('addpanel').style.display=on?'block':'none';$('overview').style.display=on?'none':''}
+function setTab(t){tab=t;if(t==='add')$('addmsg').textContent='';apply()}
+function render(){syncAdd();tabs();kpis();chart();insights();table();}
 function kpis(){
  const ys=cur.filter(p=>p.y!==null).map(p=>p.y);
  const k=[['Ponúk',cur.length+(cur.some(p=>p.sold)?` <small style="font-size:11px;color:#64748b">(z toho ${cur.filter(p=>p.sold).length} predaných)</small>`:'')],['Priem. cena',cur.length?fmt(avg(cur.map(p=>p.price)))+' €':'–'],['Medián €/m² (aj archív)',base.length?fmt(med(base.map(p=>p.ppm)))+' €':'–'],['Priem. hrubý výnos',ys.length?avg(ys).toFixed(1)+' %':'–'],['Spolu kapitál',fmt(cur.reduce((a,p)=>a+p.price,0))+' €']];
@@ -207,7 +209,7 @@ function openM(id){
 function setSold(id,v){const p=P.find(x=>x.id===id);p.sold=v;try{const o={};P.forEach(x=>o[x.id]=!!x.sold);localStorage.setItem('reality_sold',JSON.stringify(o))}catch(e){}const pg=page;apply();page=pg;table()}
 function toggleAd(){const b=$('adbox'),o=b.style.display==='none';b.style.display=o?'block':'none';$('adbtn').textContent=o?'✖ Zatvoriť inzerát':'📄 Zobraziť inzerát'}
 function closeM(){$('modal').style.display='none'}
-window.onclick=e=>{if(e.target===$('modal'))closeM();if(e.target===$('addm'))closeAdd()};
+window.onclick=e=>{if(e.target===$('modal'))closeM()};
 function bench(){return{city:$('bcity').value.trim().toLowerCase(),min:+$('bmin').value,max:+$('bmax').value,price:+$('bprice').value,dw:$('bdw').checked,st:$('bst').checked,tn:$('bte').checked,ind:$('bin').checked,ft:+$('bft').value}}
 function score(p,B){
  const parts=[],add=(label,max,f,note,unk)=>parts.push({label,max,pts:max*f,note,st:unk?'unk':f>=1?'ok':f>0?'part':'no'});
@@ -257,8 +259,6 @@ function cityKey(e){
 ['q','bcity','bmin','bmax','bprice'].forEach(i=>$(i).oninput=apply);['own','pmax','smax','amin','rmax','yonly','sort','msmin','bdw','bst','bte','bin','bft'].forEach(i=>$(i).onchange=$(i).oninput=apply);
 $('loc').oninput=()=>{apply();showCities()};$('loc').onfocus=showCities;$('loc').onblur=()=>setTimeout(()=>$('citylist').style.display='none',150);$('loc').onkeydown=cityKey;
 function escHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
-function openAdd(){$('addmsg').textContent='';$('addm').style.display='block'}
-function closeAdd(){$('addm').style.display='none'}
 function parseNum(s){return +String(s).replace(/\s/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',','.')}
 function cityCode(city){
  const map={'Bratislava':'BA','Košice':'KE','Považská Bystrica':'PB','Žilina':'ZA','Zvolen':'ZV','Prešov':'PO','Prievidza':'PD','Dolný Kubín':'DK','Nová Dubnica':'ND','Ružomberok':'RK','Nemšová':'NM','Lučenec':'LC'};
@@ -316,7 +316,7 @@ function submitAdd(){
  if(p.sqm<+$('amin').value)$('amin').value=0;
  tab='act';apply();
  const at=cur.findIndex(x=>x.id===p.id);if(at>=0){page=Math.floor(at/PER)+1;table()}
- $('addmsg').textContent='Pridané '+p.id+': '+fmt(p.price)+' €, '+p.sqm+' m²'+(p.y!=null?', výnos '+p.y.toFixed(1)+' %':'')+(p.url?', odkaz uložený':'')+'. Ponuka je v porovnaní.';
+ $('tabhint').textContent='Pridané '+p.id+': '+fmt(p.price)+' €, '+p.sqm+' m²'+(p.y!=null?', výnos '+p.y.toFixed(1)+' %':'')+(p.url?', odkaz uložený':'')+'. Ponuka je v porovnaní.';
  $('addTitle').value='';$('addCity').value='';$('addText').value='';$('addUrl').value='';
 }
 try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
