@@ -2,7 +2,7 @@
 
 ## A. Pravidlá bodovania
 1. Váhy a benchmark sú **len** v `rules.json`; engine ich nesmie mať natvrdo.
-2. Neznámy údaj (`null`) dostane 50 % bodov a v rozpise ❔ – ani bonus, ani trest.
+2. Neznámy údaj (`null`) dostane 1 bod a v rozpise ❔. V detaile ho možno doplniť ručne alebo zakliknutím; doplnený údaj sa označí „Doplnené mnou“.
 3. Výpočet vždy normalizuje na 0–100 podľa súčtu váh (zmena váh/kritérií nerozbije stupnicu).
 4. Skóre sa počíta pre všetky ponuky (aj archív), len odporúčanie „najlepšia zhoda“ ignoruje predané.
 

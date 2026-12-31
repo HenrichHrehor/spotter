@@ -32,11 +32,11 @@ Každé kritérium vráti `factor ∈ [0,1]`, body = `weight × factor`.
 | Plocha | v rozsahu `[min,max]` = 1; pod min `max(0, 1−(min−a)/min)`; nad max `max(0, 1−(a−max)/max)` |
 | Cena | ≤ max = 1; inak `max(0, 1 − 2·(p−max)/max)` |
 | Mesto | benchmark mesto prázdne ⇒ 1; `city` (lowercase) obsahuje mesto ⇒ 1; inak 0 |
-| Výklad / Sklad / Nájomca | kritérium nevyžadované ⇒ 1; `true` 1; `adj` 0.6; `false` 0; `null` 0.5 |
-| Nezávislosť | nevyžadovaná ⇒ 1; `building` 1; `own` 0.85; `complex` 0.4; `null` 0.5 |
-| Pešia frekvencia | benchmark 0 ⇒ 1; `ft` null ⇒ 0.5; inak `min(1, ft / minFt)` |
+| Výklad / Sklad / Nájomca | kritérium nevyžadované ⇒ 1; `true` 1; `adj` 0.6; `false` 0; `null` ⇒ 1 bod |
+| Nezávislosť | nevyžadovaná ⇒ 1; `building` 1; `own` 0.85; `complex` 0.4; `null` ⇒ 1 bod |
+| Pešia frekvencia | benchmark 0 ⇒ 1; `ft` null ⇒ 1 bod; inak `min(1, ft / minFt)` |
 
-Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part` 🟡 (0 < f < 1), `no` ❌ (0). Každý riadok nesie `label`, `note` (hodnota alebo „údaj chýba (pol. body)“, „po úprave (60 %)“, „nevyžadované“), `pts`, `max`.
+Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part` 🟡 (0 < f < 1), `no` ❌ (0). Každý riadok nesie `label`, `note` (hodnota alebo „údaj chýba (1 bod)“, „po úprave (60 %)“, „nevyžadované“), `pts`, `max`. Pri chýbajúcom údaji je v detaile tlačidlo Doplniť.
 
 ## query(state) → { base, cur }
 1. `base` = všetky ponuky, pre ktoré platí **všetko**: text (`title+contact+id`), lokalita (`city+title`), vlastníctvo, `price ≤ pmax`, `ppm ≤ smax`, `sqm ≥ amin`, `(rl==null || rl ≤ rmax)`, ak `yonly` tak `y != null`, `ms ≥ msmin`.

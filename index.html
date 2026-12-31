@@ -51,10 +51,13 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#f8fafc}
 .citylist button.arch{color:#94a3b8}
 .citylist button.arch span{font-size:11px;margin-left:6px}
 .citylist button:hover,.citylist button.on{background:#eef5ff}
-#addpanel textarea,#addpanel input[type=text]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-family:inherit}
+#addpanel textarea,#addpanel input[type=text],#addpanel input[type=date]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-family:inherit}
 #addpanel textarea{min-height:180px;resize:vertical}
 #addpanel label{display:block;font-size:12px;text-transform:uppercase;color:#64748b;margin:10px 0 4px}
 #addmsg{font-size:13px;margin-top:10px;color:#1e293b}
+.fillbtn,.fillopts button{padding:2px 7px;border:1px solid #cbd5e1;border-radius:3px;background:#fff;cursor:pointer;font-size:11px;margin:2px 2px 0 0}
+.fillopts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:6px}
+.fillopts input[type=number]{width:46px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:3px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.ag{grid-template-columns:1fr}.tab{padding:8px 12px;font-size:13px}}
 @page{size:A4 portrait;margin:15mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -92,9 +95,10 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <div class="tabs noprint"><button id="tabAct" class="tab on" onclick="setTab('act')">Aktívne (<span id="nAct"></span>)</button><button id="tabSold" class="tab" onclick="setTab('sold')">📦 Archív (<span id="nSold"></span>)</button><button id="tabAdd" class="tab" onclick="setTab('add')">Vložiť inzerát</button><span id="tabhint"></span></div>
  <div id="addpanel" class="card noprint" style="display:none">
   <h3>Vložiť inzerát</h3>
-  <p style="color:#666;font-size:13px">Cena a plocha sa berú z textu. Čo v texte nie je, ostane neuvedené. Uloží sa v tomto prehliadači.</p>
+  <p style="color:#666;font-size:13px">Cena, plocha a ďalšie sledované údaje sa berú z textu. Čo v texte nie je, ostane neuvedené. Uloží sa v tomto prehliadači.</p>
   <label for="addTitle">Názov</label><input type="text" id="addTitle">
   <label for="addCity">Lokalita</label><input type="text" id="addCity" placeholder="Mesto, ulica">
+  <label for="addDate">Dátum</label><input type="date" id="addDate">
   <label for="addText">Text inzerátu</label><textarea id="addText"></textarea>
   <label for="addUrl">Odkaz na inzerát</label><input type="text" id="addUrl" placeholder="https://..." onkeydown="if(event.key==='Enter')submitAdd()">
   <div style="margin-top:14px"><button class="btn" style="background:#0f766e" onclick="submitAdd()">Vložiť</button></div>
@@ -212,26 +216,46 @@ function closeM(){$('modal').style.display='none'}
 window.onclick=e=>{if(e.target===$('modal'))closeM()};
 function bench(){return{city:$('bcity').value.trim().toLowerCase(),min:+$('bmin').value,max:+$('bmax').value,price:+$('bprice').value,dw:$('bdw').checked,st:$('bst').checked,tn:$('bte').checked,ind:$('bin').checked,ft:+$('bft').value}}
 function score(p,B){
- const parts=[],add=(label,max,f,note,unk)=>parts.push({label,max,pts:max*f,note,st:unk?'unk':f>=1?'ok':f>0?'part':'no'});
+ const parts=[],add=(label,max,f,note,unk,key)=>parts.push({label,max,pts:max*f,note,st:unk?'unk':f>=1?'ok':f>0?'part':'no',key});
  add('Plocha '+B.min+'–'+B.max+' m²',20,p.sqm<B.min?Math.max(0,1-(B.min-p.sqm)/B.min):p.sqm>B.max?Math.max(0,1-(p.sqm-B.max)/B.max):1,p.sqm+' m²');
  add('Cena do '+fmt(B.price)+' €',20,p.price<=B.price?1:Math.max(0,1-(p.price-B.price)/B.price*2),fmt(p.price)+' €');
  add('Mesto'+(B.city?' ('+B.city+')':''),15,!B.city||p.city.toLowerCase().includes(B.city)?1:0,p.city);
  [['dw','Výklad',15],['st','Skladová časť',10],['tn','Možnosť nájomcu',10]].forEach(([k,l,m])=>{
   if(!B[k])return add(l,m,1,'nevyžadované');
-  const v=p[k];if(v==null)return add(l,m,.5,'údaj chýba (pol. body)',true);
+  const v=p[k];if(v==null)return add(l,m,1/m,'údaj chýba (1 bod)',true,k);
   v==='adj'?add(l,m,.6,'po úprave (60 %)'):add(l,m,v?1:0,v?'áno':'nie');});
  {const IN={building:[1,'samostatná budova (100)'],own:[.85,'samostatný objekt s vlastným vstupom (85)'],complex:[.4,'priestor v komplexe (40)']};
   if(!B.ind)add('Vlastnícka nezávislosť',20,1,'nevyžadované');
-  else if(!IN[p.ind])add('Vlastnícka nezávislosť',20,.5,'údaj chýba (pol. body)',true);
+  else if(!IN[p.ind])add('Vlastnícka nezávislosť',20,1/20,'údaj chýba (1 bod)',true,'ind');
   else add('Vlastnícka nezávislosť',20,IN[p.ind][0],IN[p.ind][1]);}
  if(!B.ft)add('Pešia frekvencia',10,1,'nevyžadované');
- else if(p.ft==null)add('Pešia frekvencia ≥'+B.ft,10,.5,'údaj chýba (pol. body)',true);
- else add('Pešia frekvencia ≥'+B.ft,10,Math.min(1,p.ft/B.ft),p.ft+' / 5');
+ else if(p.ft==null)add('Pešia frekvencia ≥'+B.ft,10,1/10,'údaj chýba (1 bod)',true,'ft');
+ else add('Pešia frekvencia ≥'+B.ft,10,Math.min(1,p.ft/B.ft),(p.ft===5?'pešia zóna, ':'')+p.ft+' / 5');
  const sum=parts.reduce((a,x)=>a+x.pts,0),mx=parts.reduce((a,x)=>a+x.max,0);return{parts,raw:Math.round(sum),mx,total:Math.round(sum/mx*100)};
 }
 function msBadge(v){return`<span class="ms" style="background:${v>=75?'#28a745':v>=50?'#f0ad4e':'#d9534f'}">${v}</span>`}
+function fillUi(key){
+ if(key==='dw'||key==='st'||key==='tn')return `<span class="noprint fillopts" style="display:none"><button type="button" class="fillbtn" onclick="saveFill('${key}',true)">Áno</button><button type="button" class="fillbtn" onclick="saveFill('${key}',false)">Nie</button>${key!=='tn'?'<button type="button" class="fillbtn" onclick="saveFill(\''+key+'\',\'adj\')">Po úprave</button>':''}</span>`;
+ if(key==='ind')return `<span class="noprint fillopts" style="display:none"><button type="button" class="fillbtn" onclick="saveFill('ind','building')">Samostatná budova</button><button type="button" class="fillbtn" onclick="saveFill('ind','own')">Vlastný vstup</button><button type="button" class="fillbtn" onclick="saveFill('ind','complex')">V komplexe</button></span>`;
+ if(key==='ft')return `<span class="noprint fillopts" style="display:none"><button type="button" class="fillbtn" onclick="saveFill('ft',5)">Pešia zóna</button>${[1,2,3,4,5].map(n=>`<button type="button" class="fillbtn" onclick="saveFill('ft',${n})">${n}</button>`).join('')}<input type="number" id="ftman" min="1" max="5" placeholder="1–5"><button type="button" class="fillbtn" onclick="saveFill('ft',+$('ftman').value)">Zadať</button></span>`;
+ return '';
+}
 function bd(p){const I={ok:'✅',part:'🟡',no:'❌',unk:'❔'};
- return`<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:10px"><b>🎯 Zhoda s benchmarkom: ${msBadge(p.ms)} / 100</b> <span style="color:#666">(${p.sc.raw} z ${p.sc.mx} bodov)</span><table style="margin-top:6px;font-size:12px">${p.sc.parts.map(x=>`<tr><td style="padding:3px 6px;border:0">${I[x.st]} ${x.label}</td><td style="padding:3px 6px;border:0;color:#555">${x.note}</td><td style="padding:3px 6px;border:0;text-align:right">${Math.round(x.pts)}/${x.max}</td></tr>`).join('')}</table></div>`}
+ return`<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:10px"><b>🎯 Zhoda s benchmarkom: ${msBadge(p.ms)} / 100</b> <span style="color:#666">(${p.sc.raw} z ${p.sc.mx} bodov)</span><table style="margin-top:6px;font-size:12px">${p.sc.parts.map(x=>`<tr><td style="padding:3px 6px;border:0">${I[x.st]} ${x.label}</td><td style="padding:3px 6px;border:0;color:#555">${x.note}${x.st==='unk'&&x.key?' <button type="button" class="fillbtn noprint" onclick="showFill(this)">Doplniť</button>'+fillUi(x.key):''}</td><td style="padding:3px 6px;border:0;text-align:right">${Math.round(x.pts)}/${x.max}</td></tr>`).join('')}</table></div>`}
+function showFill(btn){const box=btn.parentNode.querySelector('.fillopts');if(box)box.style.display='inline-flex';btn.style.display='none'}
+function loadManual(){try{return JSON.parse(localStorage.getItem('reality_manual')||'{}')}catch(e){return {}}}
+function applyManual(){const o=loadManual();P.forEach(p=>{const m=o[p.id];if(!m)return;p.manual=m.manual||{};Object.keys(p.manual).forEach(k=>{if(k in m)p[k]=m[k]});if(m.usage)p.usage=m.usage})}
+function saveManual(p){try{const o=loadManual();const rec={manual:p.manual||{},usage:p.usage};Object.keys(rec.manual).forEach(k=>rec[k]=p[k]);o[p.id]=rec;localStorage.setItem('reality_manual',JSON.stringify(o));const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');const row=extra.find(x=>x.id===p.id);if(row){Object.keys(rec.manual).forEach(k=>row[k]=p[k]);row.manual=p.manual;row.usage=p.usage;row.rl=p.rl;row.risk=p.risk;localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}}
+function saveFill(key,val){
+ if(key==='ft'){val=+val;if(!(val>=1&&val<=5))return}
+ if((key==='dw'||key==='st'||key==='tn')&&val!==true&&val!==false&&val!=='adj')return;
+ if(key==='ind'&&!/^(building|own|complex)$/.test(val))return;
+ const p=P.find(x=>x.id===curId);if(!p)return;
+ p[key]=val;p.manual=p.manual||{};p.manual[key]=true;
+ if(!/Doplnené mnou/.test(p.usage||''))p.usage=(p.usage||'')+'<br><strong>Doplnené mnou:</strong> chýbajúce údaje doplnené v detaile.';
+ if(p.fromAdd){p.rl=null;fillRisk(p)}
+ saveManual(p);apply();openM(p.id);
+}
 function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='rank';$('citylist').style.display='none';apply()}
 function cityName(city){return city.split(' - ')[0].replace(/\s+(?:I|II|III|IV|V|VI|VII|VIII|IX|X)$/,'').trim()}
 let cityHi=-1;
@@ -285,46 +309,91 @@ function riskScore(p){
  const occupied=p.tn===true&&/prenajat|nájomc|využívan/.test(t);
  if(occupied){rl-=1;why.push('priestor je už prenajatý alebo využívaný');}
  else if(/voľn|bez nájom|kúpou voľn/.test(t)){rl+=1;why.push('priestor je voľný');}
- if(/centr|stred|peši|frekvent|historick|námest/.test(t)){rl-=1;why.push('lokalita je v texte uvedená ako centrum alebo frekventované miesto');}
+ if(/v centre|priamom centre|centrum mesta|historick\w* centr|\bstred\b|časti stred|peši[aeiou]|frekvent|námest/.test(t)){rl-=1;why.push('lokalita je v texte uvedená ako centrum alebo frekventované miesto');}
  rl=Math.max(1,Math.min(5,rl));
  const level=rl<=2?'Nízke':rl===3?'Stredné':'Vysoké';
  return {rl,risk:level+' riziko '+rl+'/5 (môj odhad, inzerát riziká neuvádza)'+(why.length?': '+why.join('; '):'')+'.'};
 }
-function fillRisk(p){if(p.rl!=null)return;const r=riskScore(p);p.rl=r.rl;p.risk=r.risk;}
-function parseListing(title,city,text,link){
- const t=text.replace(/\u00a0/g,' ');
- const priceM=t.match(/Cena:\s*([\d\s.]+)/i)||t.match(/([\d][\d\s.]{2,})\s*€/);
- const areaM=t.match(/Úžitková plocha:\s*([\d\s.,]+)/i)||t.match(/výmerou\s*([\d\s.,]+)\s*m/i)||t.match(/([\d]+(?:[.,]\d+)?)\s*m(?:2|²)/i);
- const price=priceM?parseNum(priceM[1]):0,sqm=areaM?parseNum(areaM[1]):0;
+function fillRisk(p){if(p.rl!=null&&!p.fromAdd)return;const r=riskScore(p);p.rl=r.rl;p.risk=r.risk;}
+function todayIso(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}
+function isoToSk(iso){const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'.'+m[2]+'.'+m[1]:''}
+function skToIso(sk){const m=String(sk||'').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''}
+function setAddDate(iso){if($('addDate'))$('addDate').value=iso||todayIso()}
+function plainText(s){return String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;/g,"'").replace(/&quot;/g,'"')}
+function pickPrice(t){
+ let m=t.match(/Cena:\s*([\d\s.]+)/i);if(m&&parseNum(m[1])>=1000)return parseNum(m[1]);
+ m=t.match(/cena[^\n€]{0,60}?([\d][\d\s.]{2,})\s*€/i);if(m&&parseNum(m[1])>=1000)return parseNum(m[1]);
+ const vals=[...t.matchAll(/([\d][\d\s.]{2,})\s*€/g)].map(x=>parseNum(x[1])).filter(n=>n>=10000);
+ return vals.length?Math.max(...vals):0;
+}
+function pickArea(t){
+ const pats=[/úžitková plocha:?\s*([\d\s.,]+)/i,/podlahová plocha:?\s*([\d\s.,]+)/i,/celková plocha:?\s*([\d\s.,]+)/i,/výmer[aáy]\w*[^\d]{0,40}([\d]+(?:[.,]\d+)?)\s*m/i,/zastavaná plocha:?\s*([\d\s.,]+)/i,/([\d]+(?:[.,]\d+)?)\s*m(?:2|²)/i];
+ for(const re of pats){const m=t.match(re);if(m){const n=parseNum(m[1]);if(n>0)return n}}
+ return 0;
+}
+function pickRent(t){
+ const m=t.match(/nájomn[ée](?:\s+je|:)?\s*([\d\s]+)\s*(?:eur|€)/i)||t.match(/([\d\s]+)\s*(?:eur|€)\s*\/\s*mes/i);
+ if(!m)return null;const n=parseNum(m[1]);return n>0?[n,n]:null;
+}
+function pickPhone(t){
+ const m=t.match(/(?:\+421|00421|0)\s*\d(?:[\s\/-]*\d){8}/);
+ return m?m[0].replace(/[^\d+]/g,'').replace(/^00421/,'+421'):'';
+}
+function pickName(t){
+ const meno=t.match(/Meno:\s*([^\n]+)/i);if(meno&&meno[1].trim()&&!/^telefón/i.test(meno[1].trim()))return meno[1].trim();
+ const lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ for(let i=0;i<lines.length-1;i++){
+  if(/(?:\+421|00421|0)\s*\d(?:[\s\/-]*\d){8}/.test(lines[i+1])&&!/kontakt|call centrum|telefón|meno/i.test(lines[i])&&lines[i].length<80)return lines[i];
+ }
+ return '';
+}
+function pickDate(title,t,picked){
+ if(picked){const sk=isoToSk(picked);if(sk)return sk}
+ const dateM=(title+' '+t).match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+ if(dateM)return String(dateM[1]).padStart(2,'0')+'.'+String(dateM[2]).padStart(2,'0')+'.'+dateM[3];
+ return isoToSk(todayIso());
+}
+function parseFields(title,city,text,link,pickedDate){
+ const t=plainText(text).replace(/\u00a0/g,' ');
+ const price=pickPrice(t),sqm=pickArea(t);
  if(!(price>0))return {err:'V texte chýba cena.'};
  if(!(sqm>0))return {err:'V texte chýba plocha.'};
- const rentM=t.match(/[Nn]ájomné(?:\s+je)?\s*([\d\s]+)\s*(?:Eur|€)/);
- const rent=rentM?[parseNum(rentM[1]),parseNum(rentM[1])]:null;
- const phoneM=t.match(/(?:\+421|0)\s*\d(?:[\s]*\d){8}/);
- const phone=phoneM?phoneM[0].replace(/\s/g,''):'';
+ const rent=pickRent(t),phone=pickPhone(t),name=pickName(t);
  const given=(link||'').trim();
  if(given&&!/^https?:\/\//i.test(given))return {err:'Odkaz musí začínať na http:// alebo https://.'};
  const urlM=t.match(/https?:\/\/(?!youtube\.com|www\.youtube\.com|youtu\.be)\S+/i);
  const videoM=t.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/i);
- const dateM=(title+' '+t).match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
- const now=new Date(),date=dateM?String(dateM[1]).padStart(2,'0')+'.'+String(dateM[2]).padStart(2,'0')+'.'+dateM[3]:String(now.getDate()).padStart(2,'0')+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+now.getFullYear();
+ const date=pickDate(title,t,pickedDate);
  const own=/Vlastníctvo:\s*nájom/i.test(t)||(/\bnájom\b/i.test(t)&&!/predaj|osobné/i.test(t))?'Nájom':'Osobné';
- const nameM=t.match(/Meno:\s*([^\n]+)/i);
  const low=t.toLowerCase();
- const dw=/výklad/.test(low)?true:null;
+ const dw=/výklad|presklen|vitrín/.test(low)?true:null;
  const st=/sklad/.test(low)?true:null;
- const tn=/nájomc|prenaja|prenájom|nájomné/.test(low)?true:null;
- const ind=/bytov(?:ého|om)\s+dom|v komplexe|polyfunkčn(?:om|ého)\s+areál/.test(low)?'complex':(/samostatn(?:á|ej)\s+budov/.test(low)?'building':null);
+ const tn=/nájomc|prenajat|prenájom|nájomné|nájomn/.test(low)?true:null;
+ const ind=/bytov(?:ý|ého|om|ej|é)?\s+dom|v komplexe|polyfunkčn(?:om|ého|ý|á)\s+(?:areál|objekt|budov)|prízemí bytov/.test(low)?'complex':(/samostatn(?:á|ej|ý|ého)\s+(?:budov|objekt)/.test(low)?'building':(/vlastn(?:ý|ym)\s+vstup|samostatn(?:ý|ym)\s+vstup/.test(low)?'own':null));
+ return {price,sqm,ownership:own,date,contact:(name||'neuvedený')+(phone?' ('+phone+')':' (telefón v texte nie je)'),phone,url:given||(urlM?urlM[0].replace(/[),.;]+$/,''):undefined),video:videoM?videoM[0]:undefined,rent,dw,st,tn,ind,ft:null,content:escHtml(t).replace(/\n/g,'<br>'),yield:rent?('Nájomné '+fmt(rent[0])+' €/mesiac podľa textu inzerátu.'):'Nájomné nie je uvedené, výnos sa nedá vypočítať.',usage:'Využitie je prevzaté z vloženého textu inzerátu. Údaje, ktoré text neuvádza, ostali neuvedené.'};
+}
+function applyFields(p,f){
+ p.price=f.price;p.sqm=f.sqm;p.ownership=f.ownership;p.date=f.date;p.contact=f.contact;p.phone=f.phone;p.url=f.url||p.url;p.video=f.video||p.video;p.rent=f.rent;p.dw=f.dw;p.st=f.st;p.tn=f.tn;p.ind=f.ind;p.content=f.content;p.yield=f.yield;p.usage=f.usage;
+ p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;p.rl=null;fillRisk(p);
+}
+function refreshAdded(p){
+ const man=p.manual||{},keep={};Object.keys(man).forEach(k=>keep[k]=p[k]);const usage=p.usage;
+ const f=parseFields(p.title,p.city,p.content||'',p.url||'',skToIso(p.date));
+ if(f.err)return;applyFields(p,f);Object.keys(keep).forEach(k=>p[k]=keep[k]);if(Object.keys(man).length)p.usage=usage;p.manual=man;p.fromAdd=true;p.rl=null;fillRisk(p);
+}
+function parseListing(title,city,text,link,pickedDate){
+ const f=parseFields(title,city,text,link,pickedDate);
+ if(f.err)return f;
  const code=cityCode(city),id=nextId(code);
- const y=rent?((rent[0]+rent[1])/2*12/price*100):null;
- return {p:{id,rank:Math.max(0,...P.map(x=>x.rank))+1,title,city,price,sqm,ownership:own,date,contact:(nameM?nameM[1].trim():'neuvedený')+(phone?' ('+phone+')':' (telefón v texte nie je)'),phone,url:given||(urlM?urlM[0].replace(/[),.;]+$/,''):undefined),video:videoM?videoM[0]:undefined,rl:null,rent,dw,st,tn,ind,ft:null,content:escHtml(t).replace(/\n/g,'<br>'),risk:'Riziko inzerát neuvádza.',yield:rent?('Nájomné '+fmt(rent[0])+' €/mesiac podľa textu inzerátu.'):'Nájomné nie je uvedené, výnos sa nedá vypočítať.',usage:'Využitie je prevzaté z vloženého textu inzerátu. Údaje, ktoré text neuvádza, ostali neuvedené.',sold:false}};
+ return {p:Object.assign({id,rank:Math.max(0,...P.map(x=>x.rank))+1,title,city,rl:null,risk:'Riziko inzerát neuvádza.',sold:false},f)};
 }
 function submitAdd(){
- const title=$('addTitle').value.trim(),city=$('addCity').value.trim(),text=$('addText').value.trim(),link=$('addUrl').value.trim();
+ const title=$('addTitle').value.trim(),city=$('addCity').value.trim(),text=$('addText').value.trim(),link=$('addUrl').value.trim(),picked=$('addDate').value;
  if(!title||!city||!text){$('addmsg').textContent='Vyplň názov, lokalitu aj text inzerátu.';return}
- const r=parseListing(title,city,text,link);
+ if(!picked){$('addmsg').textContent='Vyber dátum v kalendári.';return}
+ const r=parseListing(title,city,text,link,picked);
  if(r.err){$('addmsg').textContent=r.err;return}
- const p=r.p;p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);
+ const p=r.p;p.fromAdd=true;p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);
  P.push(p);
  try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.push(p);localStorage.setItem('reality_added',JSON.stringify(extra))}catch(e){}
  fitFilters();
@@ -334,12 +403,15 @@ function submitAdd(){
  tab='act';apply();
  const at=cur.findIndex(x=>x.id===p.id);if(at>=0){page=Math.floor(at/PER)+1;table()}
  $('tabhint').textContent='Pridané '+p.id+': '+fmt(p.price)+' €, '+p.sqm+' m²'+(p.y!=null?', výnos '+p.y.toFixed(1)+' %':'')+(p.url?', odkaz uložený':'')+'. Ponuka je v porovnaní.';
- $('addTitle').value='';$('addCity').value='';$('addText').value='';$('addUrl').value='';
+ $('addTitle').value='';$('addCity').value='';$('addText').value='';$('addUrl').value='';setAddDate();
 }
-try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
+try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{p.fromAdd=true;if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
 try{const sv=JSON.parse(localStorage.getItem('reality_sold')||'{}');P.forEach(p=>{if(p.id in sv)p.sold=sv[p.id]})}catch(e){}
+try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(saved=>{const live=P.find(x=>x.id===saved.id);if(live){live.manual=saved.manual||live.manual;live.fromAdd=true;refreshAdded(live)}})}catch(e){}
+applyManual();
 P.forEach(p=>{p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);});
-try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');if(extra.length){extra.forEach(p=>{const live=P.find(x=>x.id===p.id);if(live){p.rl=live.rl;p.risk=live.risk}});localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}
+try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');if(extra.length){extra.forEach(p=>{const live=P.find(x=>x.id===p.id);if(live){p.price=live.price;p.sqm=live.sqm;p.ownership=live.ownership;p.date=live.date;p.contact=live.contact;p.phone=live.phone;p.url=live.url;p.video=live.video;p.rent=live.rent;p.dw=live.dw;p.st=live.st;p.tn=live.tn;p.ind=live.ind;p.ft=live.ft;p.manual=live.manual;p.content=live.content;p.yield=live.yield;p.usage=live.usage;p.rl=live.rl;p.risk=live.risk}});localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}
+setAddDate();
 fitFilters();
 apply();
 </script></body></html>
