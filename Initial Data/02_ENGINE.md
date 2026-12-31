@@ -41,7 +41,7 @@ Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part`
 ## query(state) → { base, cur }
 1. `base` = všetky ponuky, pre ktoré platí **všetko**: text (`title+contact+id`), lokalita (`city+title`), vlastníctvo, `price ≤ pmax`, `ppm ≤ smax`, `sqm ≥ amin`, `(rl==null || rl ≤ rmax)`, ak `yonly` tak `y != null`, `ms ≥ msmin`.
 2. `cur` = `base` zúžené na tab: `active` ⇒ `!sold`, `archive` ⇒ `sold`.
-3. Triedenie `cur`: `rank` ↑, `pa` cena ↑, `pd` cena ↓, `sa` €/m² ↑, `yd` výnos ↓ (null posledné), `ra` riziko ↑ (null posledné), `ms` zhoda ↓.
+3. Predvolené triedenie `cur` je zhoda ↓ (najvyššia zhoda prvá). Hlavičky Vlastn., Plocha, €/m², Cena, Hrubý výnos, Zhoda a Riziko prepínajú nahor/nadol. Null pri výnose a riziku ostáva na konci.
 4. Zmena akéhokoľvek filtra/benchmarku/tabu ⇒ strana = 1; zmena `sold` zachová stranu (a oreže ju na posledný možný).
 
 ## stats

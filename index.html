@@ -26,7 +26,7 @@ aside input[type=range]{width:100%}aside input[type=number]{width:100%;padding:6
 .tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.tab{padding:9px 18px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;font-weight:bold;color:#334155;font-size:14px}.tab.on{background:#0056b3;color:#fff;border-color:#0056b3}#tabAdd{background:#0f766e;color:#fff;border-color:#0f766e}#tabAdd.on{background:#0b5f59;border-color:#0b5f59}#tabhint{font-size:12px;color:#64748b}.legend{font-size:11px;color:#555;margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 8px}
 #insights{font-size:13px;line-height:1.6}
 table{width:100%;border-collapse:collapse;font-size:13px}
-thead{background:#e9ecef}th{cursor:pointer;text-align:left;white-space:nowrap}
+thead{background:#e9ecef}th{cursor:default;text-align:left;white-space:nowrap}th[data-sort]{cursor:pointer;user-select:none}th[data-sort]:hover,th.on{color:#0056b3}
 th,td{padding:10px 8px;border-bottom:1px solid #eee}
 tbody tr{cursor:pointer}tbody tr:hover{background:#f8fafc}
 .rank{background:#0056b3;color:#fff;border-radius:50%;padding:2px 7px;font-size:12px}
@@ -87,7 +87,7 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <label class="chk"><input type="checkbox" id="bin" checked> Vlastnícka nezávislosť</label>
  <h3>Min. pešia frekvencia</h3><select id="bft"><option value="0">Nezáleží</option><option value="3">3 / 5</option><option value="4">4 / 5</option><option value="5" selected>5 / 5</option></select>
  <h3>Min. zhoda: <span class="rv" id="msv"></span></h3><input type="range" id="msmin" min="0" max="100" step="5" value="0">
- <h3>Zoradiť</h3><select id="sort"><option value="rank">Odporúčanie</option><option value="pa">Cena ↑</option><option value="pd">Cena ↓</option><option value="sa">€/m² ↑</option><option value="yd">Výnos ↓</option><option value="ra">Riziko ↑</option><option value="ms">Zhoda s benchmarkom ↓</option></select>
+ <h3>Zoradiť</h3><select id="sort"><option value="ms" selected>Zhoda s benchmarkom ↓</option><option value="msa">Zhoda s benchmarkom ↑</option><option value="rank">Odporúčanie</option><option value="owna">Vlastníctvo ↑</option><option value="ownd">Vlastníctvo ↓</option><option value="qa">Plocha ↑</option><option value="qd">Plocha ↓</option><option value="sa">€/m² ↑</option><option value="sd">€/m² ↓</option><option value="pa">Cena ↑</option><option value="pd">Cena ↓</option><option value="ya">Výnos ↑</option><option value="yd">Výnos ↓</option><option value="ra">Riziko ↑</option><option value="rd">Riziko ↓</option></select>
  <button class="btn g" onclick="reset()">Reset filtrov</button>
  <button class="btn" style="width:100%;margin-top:8px" onclick="window.print()">🖨️ Tlačiť prehľad (A4)</button>
 </aside>
@@ -109,7 +109,7 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <div class="card"><h3>Mapa ponúk: plocha vs. cena za m²</h3><div id="chart"></div>
   <div class="legend"><i style="background:#28a745"></i>riziko 1<i style="background:#8bc34a"></i>2<i style="background:#f0ad4e"></i>3<i style="background:#d9534f"></i>4+ · prerušovaná čiara = medián €/m² · klik = detail · prerušovaný obrys = archív (ostáva v benchmarku)</div></div>
  <div class="card"><h3>Automatické zistenia</h3><div id="insights"></div></div>
- <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>#</th><th>Nehnuteľnosť</th><th>Vlastn.</th><th>Plocha</th><th>€/m²</th><th>Cena</th><th>Hrubý výnos</th><th>Zhoda 🎯</th><th>Riziko</th><th class="noprint">Predané</th><th class="noprint"></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>#</th><th>Nehnuteľnosť</th><th data-sort="own" data-label="Vlastn." onclick="sortBy('own')">Vlastn.</th><th data-sort="sqm" data-label="Plocha" onclick="sortBy('sqm')">Plocha</th><th data-sort="ppm" data-label="€/m²" onclick="sortBy('ppm')">€/m²</th><th data-sort="price" data-label="Cena" onclick="sortBy('price')">Cena</th><th data-sort="y" data-label="Hrubý výnos" onclick="sortBy('y')">Hrubý výnos</th><th data-sort="ms" data-label="Zhoda 🎯" onclick="sortBy('ms')">Zhoda 🎯</th><th data-sort="rl" data-label="Riziko" onclick="sortBy('rl')">Riziko</th><th class="noprint">Predané</th><th class="noprint"></th></tr></thead><tbody id="tb"></tbody></table></div>
  <div class="pag noprint" id="pag"></div>
  </div>
 </main></div>
@@ -159,10 +159,14 @@ function apply(){
  base=P.filter(p=>(p.title+p.contact+p.id).toLowerCase().includes(q)&&(p.city+p.title).toLowerCase().includes(l)&&(!o||p.ownership===o)&&p.price<=pm&&p.ppm<=sm&&p.sqm>=am&&(p.rl==null||p.rl<=rm)&&(!yo||p.y!==null)&&p.ms>=msm);
  if(tab==='add'){syncAdd();tabs();return}
  cur=base.filter(p=>(ss==='sold')===!!p.sold);
- const s=$('sort').value;
- cur.sort({rank:(a,b)=>a.rank-b.rank,pa:(a,b)=>a.price-b.price,pd:(a,b)=>b.price-a.price,sa:(a,b)=>a.ppm-b.ppm,yd:(a,b)=>(b.y??-1)-(a.y??-1),ra:(a,b)=>(a.rl??9)-(b.rl??9)||a.rank-b.rank,ms:(a,b)=>b.ms-a.ms}[s]);
+ cur.sort(sortFn($('sort').value));
  page=1;render();
 }
+function cmpNum(a,b,desc){const an=a==null,bn=b==null;if(an&&bn)return 0;if(an)return 1;if(bn)return -1;return desc?b-a:a-b}
+function sortFn(s){return{rank:(a,b)=>a.rank-b.rank,owna:(a,b)=>a.ownership.localeCompare(b.ownership,'sk')||a.rank-b.rank,ownd:(a,b)=>b.ownership.localeCompare(a.ownership,'sk')||a.rank-b.rank,qa:(a,b)=>a.sqm-b.sqm||a.rank-b.rank,qd:(a,b)=>b.sqm-a.sqm||a.rank-b.rank,sa:(a,b)=>a.ppm-b.ppm||a.rank-b.rank,sd:(a,b)=>b.ppm-a.ppm||a.rank-b.rank,pa:(a,b)=>a.price-b.price||a.rank-b.rank,pd:(a,b)=>b.price-a.price||a.rank-b.rank,ya:(a,b)=>cmpNum(a.y,b.y,false)||a.rank-b.rank,yd:(a,b)=>cmpNum(a.y,b.y,true)||a.rank-b.rank,msa:(a,b)=>a.ms-b.ms||a.rank-b.rank,ms:(a,b)=>b.ms-a.ms||a.rank-b.rank,ra:(a,b)=>cmpNum(a.rl,b.rl,false)||a.rank-b.rank,rd:(a,b)=>cmpNum(a.rl,b.rl,true)||a.rank-b.rank}[s]||((a,b)=>b.ms-a.ms||a.rank-b.rank)}
+const COL={own:{a:'owna',d:'ownd',def:'a'},sqm:{a:'qa',d:'qd',def:'d'},ppm:{a:'sa',d:'sd',def:'a'},price:{a:'pa',d:'pd',def:'a'},y:{a:'ya',d:'yd',def:'d'},ms:{a:'msa',d:'ms',def:'d'},rl:{a:'ra',d:'rd',def:'a'}};
+function sortBy(key){const c=COL[key],s=$('sort').value;$('sort').value=s===c.a?c.d:s===c.d?c.a:c[c.def];apply()}
+function markHeads(){document.querySelectorAll('th[data-sort]').forEach(th=>{const c=COL[th.dataset.sort],s=$('sort').value,on=s===c.a||s===c.d;th.classList.toggle('on',on);th.setAttribute('aria-sort',on?(s===c.d?'descending':'ascending'):'none');th.textContent=th.dataset.label+(on?(s===c.d?' ▼':' ▲'):'')})}
 function tabs(){$('nAct').textContent=P.filter(p=>!p.sold).length;$('nSold').textContent=P.filter(p=>p.sold).length;$('tabAct').className='tab'+(tab==='act'?' on':'');$('tabSold').className='tab'+(tab==='sold'?' on':'');$('tabAdd').className='tab'+(tab==='add'?' on':'');$('tabhint').textContent=tab==='sold'?'Odškrtnutím „Predané“ sa ponuka vráti medzi aktívne. Archív ostáva súčasťou benchmarku (medián, graf).':tab==='add'?'Vlož názov, lokalitu, text a odkaz. Potom stlač Vložiť.':''}
 function syncAdd(){const on=tab==='add';$('addpanel').style.display=on?'block':'none';$('overview').style.display=on?'none':''}
 function setTab(t){tab=t;if(t==='add')$('addmsg').textContent='';apply()}
@@ -190,12 +194,13 @@ function insights(){
  let h=`• Najlacnejšie za m²: <b>${lo.id}</b> (${fmt(lo.ppm)} €/m², ${Math.round((1-lo.ppm/md)*100)} % pod mediánom).<br>• Najdrahšie za m²: <b>${hi.id}</b> (${fmt(hi.ppm)} €/m², ${Math.round((hi.ppm/md-1)*100)} % nad mediánom).<br>`;
  if(wy)h+=`• Najvyšší vypočítaný hrubý výnos: <b>${wy.id}</b> (${wy.y.toFixed(1)} %).<br>`;
  if(bs)h+=`• Najlepší výnos pri nízkom riziku (≤2): <b>${bs.id}</b> (${bs.y.toFixed(1)} %).<br>`;
- {const ba=[...cur].filter(p=>!p.sold).sort((a,b)=>b.ms-a.ms)[0];if(ba)h+=`• Najlepšia zhoda s benchmarkom (len ponuky v predaji): <b>${ba.id}</b> (${ba.ms}/100).<br>`;}h+=`<span style="color:#888;font-size:12px">Výnos = stred uvedeného nájomného × 12 / cena (hrubý, pred daňami a nákladmi). U ponúk bez nájomného nie je vypočítaný.</span>`;
+ {const ba=[...cur].filter(p=>!p.sold).sort((a,b)=>b.ms-a.ms||a.rank-b.rank)[0];if(ba)h+=`• Najlepšia zhoda s benchmarkom (len ponuky v predaji): <b>${ba.id}</b> (${ba.ms}/100).<br>`;}h+=`<span style="color:#888;font-size:12px">Výnos = stred uvedeného nájomného × 12 / cena (hrubý, pred daňami a nákladmi). U ponúk bez nájomného nie je vypočítaný.</span>`;
  $('insights').innerHTML=h;
 }
 function table(){
  const tp=Math.ceil(cur.length/PER)||1;if(page>tp)page=tp;
  const rows=cur.slice((page-1)*PER,page*PER);
+ markHeads();
  $('tb').innerHTML=rows.length?rows.map(p=>`<tr onclick="openM('${p.id}')" style="${p.sold?'opacity:.55;background:#f3f3f3':''}"><td><span class="rank">${p.rank}</span></td><td>${p.sold?'<span class="soldtag">PREDANÉ</span> ':''}<b>${p.title}</b><br><small style="color:#666">📍 ${p.city}</small></td><td><span class="badge ${p.ownership==='Osobné'?'own':'rent'}">${p.ownership}</span></td><td>${p.sqm} m²</td><td>${fmt(p.ppm)}</td><td class="price">${fmt(p.price)} €</td><td>${p.y!==null?p.y.toFixed(1)+' %<div class="ybar"><i style="width:${Math.min(100,p.y/8*100)}%"></i></div>':'<span style="color:#aaa">n/a</span>'}</td><td>${msBadge(p.ms)}</td><td>${p.rl==null?'<span style="color:#aaa">n/a</span>':[1,2,3,4,5].map(i=>`<span class="dot" style="${i<=p.rl?'background:'+RC[p.rl]:''}"></span>`).join('')}</td><td class="noprint" onclick="event.stopPropagation()"><input type="checkbox" ${p.sold?'checked':''} onchange="setSold('${p.id}',this.checked)" title="Predané"></td><td class="noprint"><button onclick="event.stopPropagation();openM('${p.id}')">Detail</button></td></tr>`).join(''):'<tr><td colspan="11" style="text-align:center;padding:20px">'+(tab==='sold'?'Archív je prázdny.':'Žiadne výsledky.')+'</td></tr>';
  let b='';if(tp>1){b+=`<button ${page===1?'disabled':''} onclick="page--;table()">◄</button>`;for(let i=1;i<=tp;i++)b+=`<button class="${i===page?'on':''}" onclick="page=${i};table()">${i}</button>`;b+=`<button ${page===tp?'disabled':''} onclick="page++;table()">►</button>`;}
  $('pag').innerHTML=b;
@@ -256,7 +261,7 @@ function saveFill(key,val){
  if(p.fromAdd){p.rl=null;fillRisk(p)}
  saveManual(p);apply();openM(p.id);
 }
-function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='rank';$('citylist').style.display='none';apply()}
+function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='ms';$('citylist').style.display='none';apply()}
 function cityName(city){return city.split(' - ')[0].replace(/\s+(?:I|II|III|IV|V|VI|VII|VIII|IX|X)$/,'').trim()}
 let cityHi=-1;
 function cityGroups(){

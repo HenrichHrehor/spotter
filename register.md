@@ -25,3 +25,4 @@ Investičný prehľad nehnuteľností. Vstup ostáva v priečinkoch podkladov, n
 | 31.12.2026 | Výpočet rizika pri inzeráte, ktorý ho nemá uvedené | `index.html` |
 | 31.12.2026 | Načítanie sledovaných údajov z vloženého inzerátu a dátum z kalendára | `index.html` |
 | 31.12.2026 | Malý počet bodov za chýbajúci údaj a ručné doplnenie v detaile | `index.html` |
+| 31.12.2026 | Triedenie tabuľky podľa stĺpcov, predvolene najvyššia zhoda | `index.html` |
