@@ -36,7 +36,7 @@ Každé kritérium vráti `factor ∈ [0,1]`, body = `weight × factor`.
 | Nezávislosť | nevyžadovaná ⇒ 1; `building` 1; `own` 0.85; `complex` 0.4; `null` ⇒ 1 bod |
 | Pešia frekvencia | benchmark 0 ⇒ 1; `ft` null ⇒ 1 bod; inak `min(1, ft / minFt)` |
 
-Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part` 🟡 (0 < f < 1), `no` ❌ (0). Každý riadok nesie `label`, `note` (hodnota alebo „údaj chýba (1 bod)“, „po úprave (60 %)“, „nevyžadované“), `pts`, `max`. Pri chýbajúcom údaji je v detaile tlačidlo Doplniť. Ručne doplnený údaj má tlačidlo Upraviť a dá sa zmeniť alebo zrušiť.
+Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part` 🟡 (0 < f < 1), `no` ❌ (0). Každý riadok nesie `label`, `note` (hodnota alebo „údaj chýba (1 bod)“, „po úprave (60 %)“, „nevyžadované“), `pts`, `max`. V detaile má každý parameter tlačidlo Doplniť alebo Upraviť. Úprava platí pre plochu, cenu, mesto, výklad, sklad, nájomcu, nezávislosť aj pešiu frekvenciu. Zrušenie vráti pôvodný údaj z podkladov.
 
 ## query(state) → { base, cur }
 1. `base` = všetky ponuky, pre ktoré platí **všetko**: text (`title+contact+id`), lokalita (`city+title`), vlastníctvo, `price ≤ pmax`, `ppm ≤ smax`, `sqm ≥ amin`, `(rl==null || rl ≤ rmax)`, ak `yonly` tak `y != null`, `ms ≥ msmin`.

@@ -58,6 +58,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#f8fafc}
 .fillbtn,.fillopts button{padding:2px 7px;border:1px solid #cbd5e1;border-radius:3px;background:#fff;cursor:pointer;font-size:11px;margin:2px 2px 0 0}
 .fillopts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:6px}
 .fillopts input[type=number]{width:46px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:3px}
+.fillopts input.wide{width:88px}.fillopts input.city{width:180px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}.kpis{grid-template-columns:repeat(2,1fr)}.ag{grid-template-columns:1fr}.tab{padding:8px 12px;font-size:13px}}
 @page{size:A4 portrait;margin:15mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -222,48 +223,59 @@ window.onclick=e=>{if(e.target===$('modal'))closeM()};
 function bench(){return{city:$('bcity').value.trim().toLowerCase(),min:+$('bmin').value,max:+$('bmax').value,price:+$('bprice').value,dw:$('bdw').checked,st:$('bst').checked,tn:$('bte').checked,ind:$('bin').checked,ft:+$('bft').value}}
 function score(p,B){
  const parts=[],add=(label,max,f,note,unk,key)=>parts.push({label,max,pts:max*f,note,st:unk?'unk':f>=1?'ok':f>0?'part':'no',key});
- add('Plocha '+B.min+'–'+B.max+' m²',20,p.sqm<B.min?Math.max(0,1-(B.min-p.sqm)/B.min):p.sqm>B.max?Math.max(0,1-(p.sqm-B.max)/B.max):1,p.sqm+' m²');
- add('Cena do '+fmt(B.price)+' €',20,p.price<=B.price?1:Math.max(0,1-(p.price-B.price)/B.price*2),fmt(p.price)+' €');
- add('Mesto'+(B.city?' ('+B.city+')':''),15,!B.city||p.city.toLowerCase().includes(B.city)?1:0,p.city);
+ add('Plocha '+B.min+'–'+B.max+' m²',20,p.sqm<B.min?Math.max(0,1-(B.min-p.sqm)/B.min):p.sqm>B.max?Math.max(0,1-(p.sqm-B.max)/B.max):1,p.sqm+' m²',false,'sqm');
+ add('Cena do '+fmt(B.price)+' €',20,p.price<=B.price?1:Math.max(0,1-(p.price-B.price)/B.price*2),fmt(p.price)+' €',false,'price');
+ add('Mesto'+(B.city?' ('+B.city+')':''),15,!B.city||p.city.toLowerCase().includes(B.city)?1:0,p.city,false,'city');
  [['dw','Výklad',15],['st','Skladová časť',10],['tn','Možnosť nájomcu',10]].forEach(([k,l,m])=>{
-  if(!B[k])return add(l,m,1,'nevyžadované');
+  if(!B[k])return add(l,m,1,'nevyžadované',false,k);
   const v=p[k];if(v==null)return add(l,m,1/m,'údaj chýba (1 bod)',true,k);
   v==='adj'?add(l,m,.6,'po úprave (60 %)',false,k):add(l,m,v?1:0,v?'áno':'nie',false,k);});
  {const IN={building:[1,'samostatná budova (100)'],own:[.85,'samostatný objekt s vlastným vstupom (85)'],complex:[.4,'priestor v komplexe (40)']};
-  if(!B.ind)add('Vlastnícka nezávislosť',20,1,'nevyžadované');
+  if(!B.ind)add('Vlastnícka nezávislosť',20,1,'nevyžadované',false,'ind');
   else if(!IN[p.ind])add('Vlastnícka nezávislosť',20,1/20,'údaj chýba (1 bod)',true,'ind');
   else add('Vlastnícka nezávislosť',20,IN[p.ind][0],IN[p.ind][1],false,'ind');}
- if(!B.ft)add('Pešia frekvencia',10,1,'nevyžadované');
+ if(!B.ft)add('Pešia frekvencia',10,1,'nevyžadované',false,'ft');
  else if(p.ft==null)add('Pešia frekvencia ≥'+B.ft,10,1/10,'údaj chýba (1 bod)',true,'ft');
  else add('Pešia frekvencia ≥'+B.ft,10,Math.min(1,p.ft/B.ft),(p.ft===5?'pešia zóna, ':'')+p.ft+' / 5',false,'ft');
  const sum=parts.reduce((a,x)=>a+x.pts,0),mx=parts.reduce((a,x)=>a+x.max,0);return{parts,raw:Math.round(sum),mx,total:Math.round(sum/mx*100)};
 }
 function msBadge(v){return`<span class="ms" style="background:${v>=75?'#28a745':v>=50?'#f0ad4e':'#d9534f'}">${v}</span>`}
-function fillUi(key){
+function escAttr(s){return String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function fillUi(p,key){
+ if(key==='sqm')return `<span class="noprint fillopts" style="display:none"><input type="number" class="wide" id="fill_sqm" min="0.01" step="0.01" value="${escAttr(p.sqm)}"><button type="button" class="fillbtn" onclick="saveFill('sqm',+$('fill_sqm').value)">Uložiť</button><button type="button" class="fillbtn" onclick="saveFill('sqm',null)">Zrušiť</button></span>`;
+ if(key==='price')return `<span class="noprint fillopts" style="display:none"><input type="number" class="wide" id="fill_price" min="1" step="1" value="${escAttr(p.price)}"><button type="button" class="fillbtn" onclick="saveFill('price',+$('fill_price').value)">Uložiť</button><button type="button" class="fillbtn" onclick="saveFill('price',null)">Zrušiť</button></span>`;
+ if(key==='city')return `<span class="noprint fillopts" style="display:none"><input type="text" class="city" id="fill_city" value="${escAttr(p.city)}"><button type="button" class="fillbtn" onclick="saveFill('city',$('fill_city').value)">Uložiť</button><button type="button" class="fillbtn" onclick="saveFill('city',null)">Zrušiť</button></span>`;
  if(key==='dw'||key==='st'||key==='tn')return `<span class="noprint fillopts" style="display:none"><button type="button" class="fillbtn" onclick="saveFill('${key}',true)">Áno</button><button type="button" class="fillbtn" onclick="saveFill('${key}',false)">Nie</button>${key!=='tn'?'<button type="button" class="fillbtn" onclick="saveFill(\''+key+'\',\'adj\')">Po úprave</button>':''}<button type="button" class="fillbtn" onclick="saveFill('${key}',null)">Zrušiť</button></span>`;
  if(key==='ind')return `<span class="noprint fillopts" style="display:none"><button type="button" class="fillbtn" onclick="saveFill('ind','building')">Samostatná budova</button><button type="button" class="fillbtn" onclick="saveFill('ind','own')">Vlastný vstup</button><button type="button" class="fillbtn" onclick="saveFill('ind','complex')">V komplexe</button><button type="button" class="fillbtn" onclick="saveFill('ind',null)">Zrušiť</button></span>`;
  if(key==='ft')return `<span class="noprint fillopts" style="display:none"><button type="button" class="fillbtn" onclick="saveFill('ft',5)">Pešia zóna</button>${[1,2,3,4,5].map(n=>`<button type="button" class="fillbtn" onclick="saveFill('ft',${n})">${n}</button>`).join('')}<input type="number" id="ftman" min="1" max="5" placeholder="1–5"><button type="button" class="fillbtn" onclick="saveFill('ft',+$('ftman').value)">Zadať</button><button type="button" class="fillbtn" onclick="saveFill('ft',null)">Zrušiť</button></span>`;
  return '';
 }
-function fillBtn(p,x){if(!x.key)return '';const unk=x.st==='unk',man=p.manual&&p.manual[x.key];if(!unk&&!man)return '';return ` <button type="button" class="fillbtn noprint" onclick="showFill(this)">${unk?'Doplniť':'Upraviť'}</button>`+fillUi(x.key)}
+function fillBtn(p,x){if(!x.key)return '';const unk=p[x.key]==null;return ` <button type="button" class="fillbtn noprint" onclick="showFill(this)">${unk?'Doplniť':'Upraviť'}</button>`+fillUi(p,x.key)}
 function bd(p){const I={ok:'✅',part:'🟡',no:'❌',unk:'❔'};
  return`<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:10px"><b>🎯 Zhoda s benchmarkom: ${msBadge(p.ms)} / 100</b> <span style="color:#666">(${p.sc.raw} z ${p.sc.mx} bodov)</span><table style="margin-top:6px;font-size:12px">${p.sc.parts.map(x=>`<tr><td style="padding:3px 6px;border:0">${I[x.st]} ${x.label}</td><td style="padding:3px 6px;border:0;color:#555">${x.note}${fillBtn(p,x)}</td><td style="padding:3px 6px;border:0;text-align:right">${Math.round(x.pts)}/${x.max}</td></tr>`).join('')}</table></div>`}
 function showFill(btn){const box=btn.parentNode.querySelector('.fillopts');if(box)box.style.display='inline-flex';btn.style.display='none'}
 function loadManual(){try{return JSON.parse(localStorage.getItem('reality_manual')||'{}')}catch(e){return {}}}
+function snapOrig(p){p.orig={sqm:p.sqm,price:p.price,city:p.city,dw:p.dw??null,st:p.st??null,tn:p.tn??null,ind:p.ind??null,ft:p.ft??null}}
 function applyManual(){const o=loadManual();P.forEach(p=>{const m=o[p.id];if(!m)return;p.manual=m.manual||{};Object.keys(p.manual).forEach(k=>{if(k in m)p[k]=m[k]});if(m.usage)p.usage=m.usage})}
-function saveManual(p){try{const o=loadManual();const rec={manual:p.manual||{},usage:p.usage};Object.keys(rec.manual).forEach(k=>rec[k]=p[k]);o[p.id]=rec;localStorage.setItem('reality_manual',JSON.stringify(o));const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');const row=extra.find(x=>x.id===p.id);if(row){['dw','st','tn','ind','ft'].forEach(k=>row[k]=p[k]);row.manual=p.manual;row.usage=p.usage;row.rl=p.rl;row.risk=p.risk;localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}}
+function saveManual(p){try{const o=loadManual();const rec={manual:p.manual||{},usage:p.usage};Object.keys(rec.manual).forEach(k=>rec[k]=p[k]);o[p.id]=rec;localStorage.setItem('reality_manual',JSON.stringify(o));const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');const row=extra.find(x=>x.id===p.id);if(row){['dw','st','tn','ind','ft','sqm','price','city'].forEach(k=>row[k]=p[k]);row.manual=p.manual;row.usage=p.usage;row.rl=p.rl;row.risk=p.risk;localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}}
 function saveFill(key,val){
  const clear=val===null||val==='null';
  if(!clear){
   if(key==='ft'){val=+val;if(!(val>=1&&val<=5))return}
   if((key==='dw'||key==='st'||key==='tn')&&val!==true&&val!==false&&val!=='adj')return;
   if(key==='ind'&&!/^(building|own|complex)$/.test(val))return;
+  if(key==='sqm'){val=+val;if(!(val>0))return}
+  if(key==='price'){val=+val;if(!(val>0))return}
+  if(key==='city'){val=String(val||'').trim();if(!val)return}
  }
  const p=P.find(x=>x.id===curId);if(!p)return;
+ if(!p.orig)snapOrig(p);
  p.manual=p.manual||{};
- if(clear){p[key]=null;delete p.manual[key]}
- else{p[key]=val;p.manual[key]=true;if(!/Doplnené mnou/.test(p.usage||''))p.usage=(p.usage||'')+'<br><strong>Doplnené mnou:</strong> chýbajúce údaje doplnené v detaile.'}
+ if(clear){p[key]=p.orig[key]??null;delete p.manual[key]}
+ else{p[key]=val;p.manual[key]=true;if(!/Doplnené mnou/.test(p.usage||''))p.usage=(p.usage||'')+'<br><strong>Doplnené mnou:</strong> údaje upravené v detaile.'}
+ p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;
  if(p.fromAdd){p.rl=null;fillRisk(p)}
+ fitFilters();if(p.price>+$('pmax').value)$('pmax').value=p.price;if(p.ppm>+$('smax').value)$('smax').value=p.ppm;
  saveManual(p);apply();openM(p.id);
 }
 function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='ms';$('citylist').style.display='none';apply()}
@@ -389,7 +401,7 @@ function applyFields(p,f){
 function refreshAdded(p){
  const man=p.manual||{},keep={};Object.keys(man).forEach(k=>keep[k]=p[k]);const usage=p.usage;
  const f=parseFields(p.title,p.city,p.content||'',p.url||'',skToIso(p.date));
- if(f.err)return;applyFields(p,f);Object.keys(keep).forEach(k=>p[k]=keep[k]);if(Object.keys(man).length)p.usage=usage;p.manual=man;p.fromAdd=true;p.rl=null;fillRisk(p);
+ if(f.err)return;applyFields(p,f);snapOrig(p);Object.keys(keep).forEach(k=>p[k]=keep[k]);if(Object.keys(man).length)p.usage=usage;p.manual=man;p.fromAdd=true;p.rl=null;fillRisk(p);
 }
 function parseListing(title,city,text,link,pickedDate){
  const f=parseFields(title,city,text,link,pickedDate);
@@ -403,7 +415,7 @@ function submitAdd(){
  if(!picked){$('addmsg').textContent='Vyber dátum v kalendári.';return}
  const r=parseListing(title,city,text,link,picked);
  if(r.err){$('addmsg').textContent=r.err;return}
- const p=r.p;p.fromAdd=true;p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);
+ const p=r.p;p.fromAdd=true;p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);snapOrig(p);
  P.push(p);
  try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.push(p);localStorage.setItem('reality_added',JSON.stringify(extra))}catch(e){}
  fitFilters();
@@ -418,6 +430,7 @@ function submitAdd(){
 try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{p.fromAdd=true;if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
 try{const sv=JSON.parse(localStorage.getItem('reality_sold')||'{}');P.forEach(p=>{if(p.id in sv)p.sold=sv[p.id]})}catch(e){}
 try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(saved=>{const live=P.find(x=>x.id===saved.id);if(live){live.manual=saved.manual||live.manual;live.fromAdd=true;refreshAdded(live)}})}catch(e){}
+P.forEach(p=>{if(!p.orig)snapOrig(p)});
 applyManual();
 P.forEach(p=>{p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);});
 try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');if(extra.length){extra.forEach(p=>{const live=P.find(x=>x.id===p.id);if(live){p.price=live.price;p.sqm=live.sqm;p.ownership=live.ownership;p.date=live.date;p.contact=live.contact;p.phone=live.phone;p.url=live.url;p.video=live.video;p.rent=live.rent;p.dw=live.dw;p.st=live.st;p.tn=live.tn;p.ind=live.ind;p.ft=live.ft;p.manual=live.manual;p.content=live.content;p.yield=live.yield;p.usage=live.usage;p.rl=live.rl;p.risk=live.risk}});localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}
