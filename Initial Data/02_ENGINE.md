@@ -11,7 +11,7 @@
 | `ownership` | `"Osobné"` \| `"Nájom"` | |
 | `date` | `dd.mm.yyyy` | dátum zápisu |
 | `contact`, `phone` | string | `phone` bez medzier, použije sa v `tel:` |
-| `video`, `url` | string? | voliteľné; tlačidlo/odkaz sa zobrazí len ak existujú |
+| `video`, `url` | string? | voliteľné; tlačidlo/odkaz sa zobrazí len ak existujú. V detaile ich možno doplniť cez Edit |
 | `rl` | 1–5 \| null | riziko; `null` = neznáme (UI „n/a“, filter ho nevyraďuje) |
 | `rent` | `[min,max]` \| null | mesačné nájomné €; jediný zdroj výnosu |
 | `dw`, `st`, `tn` | true \| false \| `"adj"` \| null | výklad, sklad, možnosť nájomcu; `adj` = po úprave |
@@ -51,3 +51,4 @@ Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part`
 
 ## store
 Kľúč `reality_sold` (localStorage) = `{ id: bool }`. Pri štarte prepíše `sold` z dát. Všetky operácie v `try/catch` (storage môže byť nedostupné). `setSold(id, v)`: zmení stav, uloží, prepočíta `base/cur`, tab sa nemení (ponuka z neho zmizne a objaví sa v druhom).
+Kľúč `reality_manual` = ručné úpravy v detaile vrátane odkazu, textu, videa a kontaktu doplnených cez Edit. `reality_added` = inzeráty vložené cez Vložiť.

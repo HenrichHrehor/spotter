@@ -55,6 +55,12 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#f8fafc}
 #addpanel textarea{min-height:180px;resize:vertical}
 #addpanel label{display:block;font-size:12px;text-transform:uppercase;color:#64748b;margin:10px 0 4px}
 #addmsg{font-size:13px;margin-top:10px;color:#1e293b}
+#editbox{display:none;margin-top:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:12px}
+#editbox textarea,#editbox input[type=text]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;font-family:inherit}
+#editbox textarea{min-height:140px;resize:vertical}
+#editbox label{display:block;font-size:12px;text-transform:uppercase;color:#64748b;margin:10px 0 4px}
+#editmsg{font-size:13px;margin-top:10px;color:#1e293b}
+#editbox .btn.g{width:auto;margin-top:0}
 .fillbtn,.fillopts button{padding:2px 7px;border:1px solid #cbd5e1;border-radius:3px;background:#fff;cursor:pointer;font-size:11px;margin:2px 2px 0 0}
 .fillopts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:6px}
 .fillopts input[type=number]{width:46px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:3px}
@@ -123,7 +129,18 @@ tr{break-inside:avoid}table{font-size:9pt}}
  <div class="ac" style="border-top-color:#5cb85c"><h4 style="color:#28a745">2. Výnos</h4><p id="my"></p></div>
  <div class="ac" style="border-top-color:#f0ad4e"><h4 style="color:#f0ad4e">3. Využitie &amp; alternatíva</h4><p id="mu"></p></div></div>
  <div id="adbox" style="display:none;margin-top:14px;background:#fffbe6;border:1px solid #f0d98c;border-radius:4px;padding:12px;font-size:13px;line-height:1.6"><h4 style="margin-bottom:6px">Pôvodný text inzerátu</h4><p id="adtxt"></p></div>
- <div class="noprint" style="margin-top:18px;text-align:right"><button class="btn" onclick="window.print()">🖨️ Tlačiť ponuku</button> <label class="chk" style="display:inline-flex;margin-right:12px;font-weight:bold"><input type="checkbox" id="msold" onchange="setSold(curId,this.checked)"> Predané (už nie je v predaji)</label><button id="adbtn" class="btn" style="background:#f39c12" onclick="toggleAd()">📄 Zobraziť inzerát</button>
+ <div id="editbox" class="noprint">
+  <h4 style="margin-bottom:6px">Edit podkladov</h4>
+  <p style="color:#666;font-size:13px">Doplň odkaz alebo chýbajúci text. Uloží sa v tomto prehliadači. Nové inzeráty vkladaj cez Vložiť.</p>
+  <label for="editUrl">Odkaz na inzerát</label><input type="text" id="editUrl" placeholder="https://...">
+  <label for="editVideo">Video</label><input type="text" id="editVideo" placeholder="https://...">
+  <label for="editContact">Kontakt</label><input type="text" id="editContact">
+  <label for="editPhone">Telefón</label><input type="text" id="editPhone">
+  <label for="editText">Text inzerátu</label><textarea id="editText"></textarea>
+  <div style="margin-top:12px"><button class="btn" onclick="saveEdit()">Uložiť</button> <button class="btn g" onclick="resetEdit()">Vrátiť pôvodné</button></div>
+  <div id="editmsg"></div>
+ </div>
+ <div class="noprint" style="margin-top:18px;text-align:right"><button class="btn" onclick="window.print()">🖨️ Tlačiť ponuku</button> <label class="chk" style="display:inline-flex;margin-right:12px;font-weight:bold"><input type="checkbox" id="msold" onchange="setSold(curId,this.checked)"> Predané (už nie je v predaji)</label><button id="adbtn" class="btn" style="background:#f39c12" onclick="toggleAd()">📄 Zobraziť inzerát</button> <button id="editbtn" class="btn" style="background:#0f766e" onclick="toggleEdit()">Edit</button>
  <a id="mlinkbtn" class="btn" target="_blank" rel="noopener" style="display:none">🔗 Inzerát</a> <a id="mv" class="btn red" target="_blank" style="display:none">▶ Video</a> <a id="mc" class="btn green">📞 Kontaktovať</a></div></div></div>
 
 <script>
@@ -209,11 +226,12 @@ function table(){
 function openM(id){
  const p=P.find(x=>x.id===id),md=med(P.map(x=>x.ppm));
  $('mt').textContent=p.title;$('ms').textContent=`ID: ${p.id} | ${p.city}`;
- $('mm').innerHTML=`<div><b>Cena:</b> <span class="price">${fmt(p.price)} €</span></div><div><b>Plocha:</b> ${p.sqm} m²</div><div><b>€/m²:</b> ${fmt(p.ppm)} (${p.ppm>md?'+':''}${Math.round((p.ppm/md-1)*100)} % vs. medián)</div><div><b>Hrubý výnos:</b> ${p.y!==null?p.y.toFixed(1)+' %':'n/a'}</div><div><b>Riziko:</b> ${p.rl==null?'n/a':p.rl+'/5'}</div><div><b>Vlastníctvo:</b> ${p.ownership}</div><div><b>Kontakt:</b> ${p.contact}</div><div><b>Dátum:</b> ${p.date}</div>`+(p.url?`<div><b>Inzerát:</b> <a href="${p.url}" target="_blank" rel="noopener">Otvoriť pôvodný inzerát ↗</a></div>`:'');
- $('mr').innerHTML=p.risk;$('my').innerHTML=p.yield;$('mu').innerHTML=p.usage;$('mb').innerHTML=bd(p);curId=p.id;$('msold').checked=!!p.sold;$('adtxt').innerHTML=(p.content||'<i>Text inzerátu zatiaľ nebol doplnený.</i>')+(p.url?'<br><a href="'+p.url+'" target="_blank" rel="noopener">Otvoriť pôvodný inzerát ↗</a>':'');$('adbox').style.display='none';$('adbtn').textContent='📄 Zobraziť inzerát';$('mc').href='tel:'+p.phone;
+ $('mm').innerHTML=`<div><b>Cena:</b> <span class="price">${fmt(p.price)} €</span></div><div><b>Plocha:</b> ${p.sqm} m²</div><div><b>€/m²:</b> ${fmt(p.ppm)} (${p.ppm>md?'+':''}${Math.round((p.ppm/md-1)*100)} % vs. medián)</div><div><b>Hrubý výnos:</b> ${p.y!==null?p.y.toFixed(1)+' %':'n/a'}</div><div><b>Riziko:</b> ${p.rl==null?'n/a':p.rl+'/5'}</div><div><b>Vlastníctvo:</b> ${p.ownership}</div><div><b>Kontakt:</b> ${p.contact}</div><div><b>Dátum:</b> ${p.date}</div>`+(p.url?`<div><b>Inzerát:</b> <a href="${escAttr(p.url)}" target="_blank" rel="noopener">Otvoriť pôvodný inzerát ↗</a></div>`:`<div><b>Inzerát:</b> odkaz neuvedený</div>`);
+ $('mr').innerHTML=p.risk;$('my').innerHTML=p.yield;$('mu').innerHTML=p.usage;$('mb').innerHTML=bd(p);curId=p.id;$('msold').checked=!!p.sold;$('adtxt').innerHTML=(p.content||'<i>Text inzerátu zatiaľ nebol doplnený.</i>')+(p.url?'<br><a href="'+escAttr(p.url)+'" target="_blank" rel="noopener">Otvoriť pôvodný inzerát ↗</a>':'');$('adbox').style.display='none';$('adbtn').textContent='📄 Zobraziť inzerát';$('mc').href='tel:'+p.phone;
  $('mlinkbtn').style.display=p.url?'inline-block':'none';if(p.url)$('mlinkbtn').href=p.url;
  $('mc').style.display=p.phone?'inline-block':'none';if(p.phone)$('mc').href='tel:'+p.phone;
  $('mv').style.display=p.video?'inline-block':'none';if(p.video)$('mv').href=p.video;
+ fillEdit(p);$('editbox').style.display='none';$('editbtn').textContent='Edit';
  $('modal').style.display='block';
 }
 function setSold(id,v){const p=P.find(x=>x.id===id);p.sold=v;try{const o={};P.forEach(x=>o[x.id]=!!x.sold);localStorage.setItem('reality_sold',JSON.stringify(o))}catch(e){}const pg=page;apply();page=pg;table()}
@@ -255,9 +273,9 @@ function bd(p){const I={ok:'✅',part:'🟡',no:'❌',unk:'❔'};
  return`<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:10px"><b>🎯 Zhoda s benchmarkom: ${msBadge(p.ms)} / 100</b> <span style="color:#666">(${p.sc.raw} z ${p.sc.mx} bodov)</span><table style="margin-top:6px;font-size:12px">${p.sc.parts.map(x=>`<tr><td style="padding:3px 6px;border:0">${I[x.st]} ${x.label}</td><td style="padding:3px 6px;border:0;color:#555">${x.note}${fillBtn(p,x)}</td><td style="padding:3px 6px;border:0;text-align:right">${Math.round(x.pts)}/${x.max}</td></tr>`).join('')}</table></div>`}
 function showFill(btn){const box=btn.parentNode.querySelector('.fillopts');if(box)box.style.display='inline-flex';btn.style.display='none'}
 function loadManual(){try{return JSON.parse(localStorage.getItem('reality_manual')||'{}')}catch(e){return {}}}
-function snapOrig(p){p.orig={sqm:p.sqm,price:p.price,city:p.city,dw:p.dw??null,st:p.st??null,tn:p.tn??null,ind:p.ind??null,ft:p.ft??null}}
+function snapOrig(p){p.orig={sqm:p.sqm,price:p.price,city:p.city,dw:p.dw??null,st:p.st??null,tn:p.tn??null,ind:p.ind??null,ft:p.ft??null,url:p.url||'',video:p.video||'',contact:p.contact||'',phone:p.phone||'',content:p.content||'',usage:p.usage||''}}
 function applyManual(){const o=loadManual();P.forEach(p=>{const m=o[p.id];if(!m)return;p.manual=m.manual||{};Object.keys(p.manual).forEach(k=>{if(k in m)p[k]=m[k]});if(m.usage)p.usage=m.usage})}
-function saveManual(p){try{const o=loadManual();const rec={manual:p.manual||{},usage:p.usage};Object.keys(rec.manual).forEach(k=>rec[k]=p[k]);o[p.id]=rec;localStorage.setItem('reality_manual',JSON.stringify(o));const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');const row=extra.find(x=>x.id===p.id);if(row){['dw','st','tn','ind','ft','sqm','price','city'].forEach(k=>row[k]=p[k]);row.manual=p.manual;row.usage=p.usage;row.rl=p.rl;row.risk=p.risk;localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}}
+function saveManual(p){try{const o=loadManual();const rec={manual:p.manual||{},usage:p.usage};Object.keys(rec.manual).forEach(k=>rec[k]=p[k]);o[p.id]=rec;localStorage.setItem('reality_manual',JSON.stringify(o));const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');const row=extra.find(x=>x.id===p.id);if(row){['dw','st','tn','ind','ft','sqm','price','city','url','video','contact','phone','content'].forEach(k=>row[k]=p[k]);row.manual=p.manual;row.usage=p.usage;row.rl=p.rl;row.risk=p.risk;localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}}
 function saveFill(key,val){
  const clear=val===null||val==='null';
  if(!clear){
@@ -276,6 +294,33 @@ function saveFill(key,val){
  p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;
  if(p.fromAdd){p.rl=null;fillRisk(p)}
  fitFilters();if(p.price>+$('pmax').value)$('pmax').value=p.price;if(p.ppm>+$('smax').value)$('smax').value=p.ppm;
+ saveManual(p);apply();openM(p.id);
+}
+function contentToEdit(html){return String(html||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'')}
+function normUrl(s){s=String(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;try{const u=new URL(s);return /^https?:$/.test(u.protocol)?u.href:null}catch(e){return null}}
+function fillEdit(p){$('editUrl').value=p.url||'';$('editVideo').value=p.video||'';$('editContact').value=p.contact||'';$('editPhone').value=p.phone||'';$('editText').value=contentToEdit(p.content);$('editmsg').textContent=''}
+function toggleEdit(){const b=$('editbox'),o=b.style.display==='none';b.style.display=o?'block':'none';$('editbtn').textContent=o?'✖ Zatvoriť edit':'Edit';if(o)fillEdit(P.find(x=>x.id===curId))}
+function markSrc(p,key,val){const orig=(p.orig||{})[key]??'';if(String(val||'')===String(orig||'')){if(p.manual)delete p.manual[key]}else{p.manual=p.manual||{};p.manual[key]=true}}
+function saveEdit(){
+ const p=P.find(x=>x.id===curId);if(!p)return;
+ if(!p.orig)snapOrig(p);
+ const url=normUrl($('editUrl').value);if(url===null){$('editmsg').textContent='Odkaz musí byť platná adresa.';return}
+ const videoRaw=$('editVideo').value.trim(),video=videoRaw?normUrl(videoRaw):'';if(video===null){$('editmsg').textContent='Video musí byť platná adresa.';return}
+ const contact=$('editContact').value.trim(),phone=$('editPhone').value.trim().replace(/\s+/g,'');
+ const typed=$('editText').value,same=typed===contentToEdit(p.content),content=same?(p.content||''):(typed.trim()?escHtml(typed).replace(/\n/g,'<br>'):'');
+ const prev={url:p.url||'',video:p.video||'',contact:p.contact||'',phone:p.phone||'',content:p.content||''};
+ p.url=url;p.video=video;p.contact=contact||p.contact;p.phone=phone;p.content=content;
+ ['url','video','contact','phone','content'].forEach(k=>markSrc(p,k,p[k]||''));
+ if(['url','video','contact','phone','content'].some(k=>String(p[k]||'')!==String(prev[k]||''))&&!/Doplnené mnou/.test(p.usage||''))p.usage=(p.usage||'')+'<br><strong>Doplnené mnou:</strong> podklady upravené v detaile.';
+ if(p.fromAdd){p.rl=null;fillRisk(p)}
+ saveManual(p);apply();openM(p.id);
+}
+function resetEdit(){
+ const p=P.find(x=>x.id===curId);if(!p)return;
+ if(!p.orig)snapOrig(p);
+ ['url','video','contact','phone','content'].forEach(k=>{p[k]=p.orig[k]||'';if(p.manual)delete p.manual[k]});
+ if(!p.manual||!Object.keys(p.manual).length)p.usage=p.orig.usage||p.usage;
+ else p.usage=String(p.usage||'').replace(/<br><strong>Doplnené mnou:<\/strong> podklady upravené v detaile\./,'');
  saveManual(p);apply();openM(p.id);
 }
 function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='ms';$('citylist').style.display='none';apply()}

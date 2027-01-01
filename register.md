@@ -28,3 +28,4 @@ Investičný prehľad nehnuteľností. Vstup ostáva v priečinkoch podkladov, n
 | 31.12.2026 | Triedenie tabuľky podľa stĺpcov, predvolene najvyššia zhoda | `index.html` |
 | 31.12.2026 | Opakovaná úprava ručne doplnených údajov v detaile | `index.html` |
 | 31.12.2026 | Manuálna úprava každého parametra v detaile ponuky | `index.html` |
+| 01.01.2027 | Edit v detaile na doplnenie odkazu a podkladov pri existujúcich ponukách | `index.html` |
