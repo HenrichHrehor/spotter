@@ -104,7 +104,7 @@ tr{break-inside:avoid}table{font-size:9pt}}
   <h3>Vložiť inzerát</h3>
   <p style="color:#666;font-size:13px">Cena, plocha a ďalšie sledované údaje sa berú z textu. Čo v texte nie je, ostane neuvedené. Uloží sa v tomto prehliadači.</p>
   <label for="addTitle">Názov</label><input type="text" id="addTitle">
-  <label for="addCity">Lokalita</label><input type="text" id="addCity" placeholder="Mesto, ulica">
+  <label for="addCity">Lokalita</label><input type="text" id="addCity" placeholder="Košice" list="cityopts" autocomplete="off"><datalist id="cityopts"></datalist>
   <label for="addDate">Dátum</label><input type="date" id="addDate">
   <label for="addText">Text inzerátu</label><textarea id="addText"></textarea>
   <label for="addUrl">Odkaz na inzerát</label><input type="text" id="addUrl" placeholder="https://..." onkeydown="if(event.key==='Enter')submitAdd()">
@@ -174,7 +174,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 function apply(){
  const q=$('q').value.toLowerCase(),l=$('loc').value.toLowerCase(),o=$('own').value,pm=+$('pmax').value,sm=+$('smax').value,am=+$('amin').value,rm=+$('rmax').value,yo=$('yonly').checked,ss=tab,B=bench(),msm=+$('msmin').value;P.forEach(p=>{p.sc=score(p,B);p.ms=p.sc.total});
  $('pv').textContent=fmt(pm)+' €';$('sv').textContent=fmt(sm)+' €';$('av').textContent=am+' m²';$('msv').textContent=msm+'+';
- base=P.filter(p=>(p.title+p.contact+p.id).toLowerCase().includes(q)&&(p.city+p.title).toLowerCase().includes(l)&&(!o||p.ownership===o)&&p.price<=pm&&p.ppm<=sm&&p.sqm>=am&&(p.rl==null||p.rl<=rm)&&(!yo||p.y!==null)&&p.ms>=msm);
+ base=P.filter(p=>(p.title+p.contact+p.id).toLowerCase().includes(q)&&locHit(p,$('loc').value)&&(!o||p.ownership===o)&&p.price<=pm&&p.ppm<=sm&&p.sqm>=am&&(p.rl==null||p.rl<=rm)&&(!yo||p.y!==null)&&p.ms>=msm);
  if(tab==='add'){syncAdd();tabs();return}
  cur=base.filter(p=>(ss==='sold')===!!p.sold);
  cur.sort(sortFn($('sort').value));
@@ -243,7 +243,7 @@ function score(p,B){
  const parts=[],add=(label,max,f,note,unk,key)=>parts.push({label,max,pts:max*f,note,st:unk?'unk':f>=1?'ok':f>0?'part':'no',key});
  add('Plocha '+B.min+'–'+B.max+' m²',20,p.sqm<B.min?Math.max(0,1-(B.min-p.sqm)/B.min):p.sqm>B.max?Math.max(0,1-(p.sqm-B.max)/B.max):1,p.sqm+' m²',false,'sqm');
  add('Cena do '+fmt(B.price)+' €',20,p.price<=B.price?1:Math.max(0,1-(p.price-B.price)/B.price*2),fmt(p.price)+' €',false,'price');
- add('Mesto'+(B.city?' ('+B.city+')':''),15,!B.city||p.city.toLowerCase().includes(B.city)?1:0,p.city,false,'city');
+ add('Mesto'+(B.city?' ('+B.city+')':''),15,!B.city||sameCity(p.city,B.city)?1:0,p.city,false,'city');
  [['dw','Výklad',15],['st','Skladová časť',10],['tn','Možnosť nájomcu',10]].forEach(([k,l,m])=>{
   if(!B[k])return add(l,m,1,'nevyžadované',false,k);
   const v=p[k];if(v==null)return add(l,m,1/m,'údaj chýba (1 bod)',true,k);
@@ -284,7 +284,7 @@ function saveFill(key,val){
   if(key==='ind'&&!/^(building|own|complex)$/.test(val))return;
   if(key==='sqm'){val=+val;if(!(val>0))return}
   if(key==='price'){val=+val;if(!(val>0))return}
-  if(key==='city'){val=String(val||'').trim();if(!val)return}
+  if(key==='city'){val=storeCity(val);if(!val)return}
  }
  const p=P.find(x=>x.id===curId);if(!p)return;
  if(!p.orig)snapOrig(p);
@@ -324,12 +324,19 @@ function resetEdit(){
  saveManual(p);apply();openM(p.id);
 }
 function reset(){['q','loc','own'].forEach(i=>$(i).value='');$('pmax').value=$('pmax').max;$('smax').value=$('smax').max;$('amin').value=0;$('rmax').value=5;$('yonly').checked=false;$('msmin').value=0;$('sort').value='ms';$('citylist').style.display='none';apply()}
-function cityName(city){return city.split(' - ')[0].replace(/\s+(?:I|II|III|IV|V|VI|VII|VIII|IX|X)$/,'').trim()}
+function foldTxt(s){return String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+const CITY_CANON={'kosice':'Košice','ke':'Košice','bratislava':'Bratislava','ba':'Bratislava','povazska bystrica':'Považská Bystrica','pb':'Považská Bystrica','zilina':'Žilina','za':'Žilina','zvolen':'Zvolen','zv':'Zvolen','presov':'Prešov','po':'Prešov','prievidza':'Prievidza','pd':'Prievidza','dolny kubin':'Dolný Kubín','dk':'Dolný Kubín','nova dubnica':'Nová Dubnica','nd':'Nová Dubnica','ruzomberok':'Ružomberok','rk':'Ružomberok','nemsova':'Nemšová','nm':'Nemšová','lucenec':'Lučenec','lc':'Lučenec'};
+function cityName(city){let s=String(city||'').trim();s=s.split(/\s+[-–,]\s+|,\s*/)[0].trim();s=s.replace(/^(Košice|Kosice|Bratislava)\s*[-–]\s*.+$/i,'$1');s=s.replace(/\s+(?:I{1,3}|IV|VI{0,3}|IX|X|[1-9])$/i,'').trim();return CITY_CANON[foldTxt(s)]||s}
+function sameCity(a,b){if(!String(b||'').trim())return true;return foldTxt(cityName(a))===foldTxt(cityName(b))}
+function locHit(p,l){if(!String(l||'').trim())return true;const q=foldTxt(l);if(foldTxt((p.city||'')+' '+(p.title||'')).includes(q))return true;return sameCity(p.city,l)}
+function bareCity(city){const raw=String(city||'').trim(),n=cityName(raw),f=foldTxt(raw),fn=foldTxt(n);return !!fn&&(f===fn||!!CITY_CANON[f]||new RegExp('^'+fn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+(?:i{1,3}|iv|v|vi{0,3}|ix|x|[1-9])$').test(f))}
+function storeCity(city){const raw=String(city||'').trim();return bareCity(raw)?cityName(raw):raw}
+function fillCityOpts(){const names=[...new Set(P.map(p=>cityName(p.city)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));if($('cityopts'))$('cityopts').innerHTML=names.map(c=>`<option value="${escAttr(c)}">`).join('')}
 let cityHi=-1;
 function cityGroups(){
  const act=new Set(),arch=new Set();
  P.forEach(p=>{(p.sold?arch:act).add(cityName(p.city))});
- const q=$('loc').value.trim().toLowerCase(),ok=c=>!q||c.toLowerCase().includes(q),sort=(a,b)=>a.localeCompare(b,'sk');
+ const q=foldTxt($('loc').value),ok=c=>!q||foldTxt(c).includes(q),sort=(a,b)=>a.localeCompare(b,'sk');
  return {A:[...act].filter(ok).sort(sort),R:[...arch].filter(c=>!act.has(c)&&ok(c)).sort(sort)};
 }
 function showCities(){
@@ -455,7 +462,7 @@ function parseListing(title,city,text,link,pickedDate){
  return {p:Object.assign({id,rank:Math.max(0,...P.map(x=>x.rank))+1,title,city,rl:null,risk:'Riziko inzerát neuvádza.',sold:false},f)};
 }
 function submitAdd(){
- const title=$('addTitle').value.trim(),city=$('addCity').value.trim(),text=$('addText').value.trim(),link=$('addUrl').value.trim(),picked=$('addDate').value;
+ const title=$('addTitle').value.trim(),city=storeCity($('addCity').value),text=$('addText').value.trim(),link=$('addUrl').value.trim(),picked=$('addDate').value;
  if(!title||!city||!text){$('addmsg').textContent='Vyplň názov, lokalitu aj text inzerátu.';return}
  if(!picked){$('addmsg').textContent='Vyber dátum v kalendári.';return}
  const r=parseListing(title,city,text,link,picked);
@@ -464,6 +471,7 @@ function submitAdd(){
  P.push(p);
  try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.push(p);localStorage.setItem('reality_added',JSON.stringify(extra))}catch(e){}
  fitFilters();
+ fillCityOpts();
  if(p.price>+$('pmax').value)$('pmax').value=p.price;
  if(p.ppm>+$('smax').value)$('smax').value=p.ppm;
  if(p.sqm<+$('amin').value)$('amin').value=0;
@@ -472,14 +480,16 @@ function submitAdd(){
  $('tabhint').textContent='Pridané '+p.id+': '+fmt(p.price)+' €, '+p.sqm+' m²'+(p.y!=null?', výnos '+p.y.toFixed(1)+' %':'')+(p.url?', odkaz uložený':'')+'. Ponuka je v porovnaní.';
  $('addTitle').value='';$('addCity').value='';$('addText').value='';$('addUrl').value='';setAddDate();
 }
-try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{p.fromAdd=true;if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
+try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(p=>{p.fromAdd=true;p.city=storeCity(p.city);if(!P.some(x=>x.id===p.id))P.push(p)})}catch(e){}
 try{const sv=JSON.parse(localStorage.getItem('reality_sold')||'{}');P.forEach(p=>{if(p.id in sv)p.sold=sv[p.id]})}catch(e){}
 try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');extra.forEach(saved=>{const live=P.find(x=>x.id===saved.id);if(live){live.manual=saved.manual||live.manual;live.fromAdd=true;refreshAdded(live)}})}catch(e){}
 P.forEach(p=>{if(!p.orig)snapOrig(p)});
 applyManual();
+P.forEach(p=>{if(p.fromAdd||bareCity(p.city))p.city=storeCity(p.city)});
 P.forEach(p=>{p.ppm=Math.round(p.price/p.sqm);p.y=p.rent?(p.rent[0]+p.rent[1])/2*12/p.price*100:null;fillRisk(p);});
-try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');if(extra.length){extra.forEach(p=>{const live=P.find(x=>x.id===p.id);if(live){p.price=live.price;p.sqm=live.sqm;p.ownership=live.ownership;p.date=live.date;p.contact=live.contact;p.phone=live.phone;p.url=live.url;p.video=live.video;p.rent=live.rent;p.dw=live.dw;p.st=live.st;p.tn=live.tn;p.ind=live.ind;p.ft=live.ft;p.manual=live.manual;p.content=live.content;p.yield=live.yield;p.usage=live.usage;p.rl=live.rl;p.risk=live.risk}});localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}
+try{const extra=JSON.parse(localStorage.getItem('reality_added')||'[]');if(extra.length){extra.forEach(p=>{const live=P.find(x=>x.id===p.id);if(live){p.price=live.price;p.sqm=live.sqm;p.ownership=live.ownership;p.date=live.date;p.contact=live.contact;p.phone=live.phone;p.url=live.url;p.video=live.video;p.rent=live.rent;p.dw=live.dw;p.st=live.st;p.tn=live.tn;p.ind=live.ind;p.ft=live.ft;p.manual=live.manual;p.content=live.content;p.yield=live.yield;p.usage=live.usage;p.rl=live.rl;p.risk=live.risk;p.city=live.city}});localStorage.setItem('reality_added',JSON.stringify(extra))}}catch(e){}
 setAddDate();
 fitFilters();
+fillCityOpts();
 apply();
 </script></body></html>

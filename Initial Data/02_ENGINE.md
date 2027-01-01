@@ -31,7 +31,7 @@ Každé kritérium vráti `factor ∈ [0,1]`, body = `weight × factor`.
 |---|---|
 | Plocha | v rozsahu `[min,max]` = 1; pod min `max(0, 1−(min−a)/min)`; nad max `max(0, 1−(a−max)/max)` |
 | Cena | ≤ max = 1; inak `max(0, 1 − 2·(p−max)/max)` |
-| Mesto | benchmark mesto prázdne ⇒ 1; `city` (lowercase) obsahuje mesto ⇒ 1; inak 0 |
+| Mesto | benchmark mesto prázdne ⇒ 1; kanonické mesto ponuky = kanonické mesto benchmarku ⇒ 1; inak 0. `Košice`, `Kosice`, `KE`, `Košice 1` a `Košice I` sú mesto Košice |
 | Výklad / Sklad / Nájomca | kritérium nevyžadované ⇒ 1; `true` 1; `adj` 0.6; `false` 0; `null` ⇒ 1 bod |
 | Nezávislosť | nevyžadovaná ⇒ 1; `building` 1; `own` 0.85; `complex` 0.4; `null` ⇒ 1 bod |
 | Pešia frekvencia | benchmark 0 ⇒ 1; `ft` null ⇒ 1 bod; inak `min(1, ft / minFt)` |
@@ -39,7 +39,7 @@ Každé kritérium vráti `factor ∈ [0,1]`, body = `weight × factor`.
 Stav riadka rozpisu: `unk` ❔ (neznámy údaj), `ok` ✅ (faktor ≥ 1), `part` 🟡 (0 < f < 1), `no` ❌ (0). Každý riadok nesie `label`, `note` (hodnota alebo „údaj chýba (1 bod)“, „po úprave (60 %)“, „nevyžadované“), `pts`, `max`. V detaile má každý parameter tlačidlo Doplniť alebo Upraviť. Úprava platí pre plochu, cenu, mesto, výklad, sklad, nájomcu, nezávislosť aj pešiu frekvenciu. Zrušenie vráti pôvodný údaj z podkladov.
 
 ## query(state) → { base, cur }
-1. `base` = všetky ponuky, pre ktoré platí **všetko**: text (`title+contact+id`), lokalita (`city+title`), vlastníctvo, `price ≤ pmax`, `ppm ≤ smax`, `sqm ≥ amin`, `(rl==null || rl ≤ rmax)`, ak `yonly` tak `y != null`, `ms ≥ msmin`.
+1. `base` = všetky ponuky, pre ktoré platí **všetko**: text (`title+contact+id`), lokalita (`city+title`, bez diakritiky; `Košice 1` a `KE` patria k mestu Košice), vlastníctvo, `price ≤ pmax`, `ppm ≤ smax`, `sqm ≥ amin`, `(rl==null || rl ≤ rmax)`, ak `yonly` tak `y != null`, `ms ≥ msmin`.
 2. `cur` = `base` zúžené na tab: `active` ⇒ `!sold`, `archive` ⇒ `sold`.
 3. Predvolené triedenie `cur` je zhoda ↓ (najvyššia zhoda prvá). Hlavičky Vlastn., Plocha, €/m², Cena, Hrubý výnos, Zhoda a Riziko prepínajú nahor/nadol. Null pri výnose a riziku ostáva na konci.
 4. Zmena akéhokoľvek filtra/benchmarku/tabu ⇒ strana = 1; zmena `sold` zachová stranu (a oreže ju na posledný možný).

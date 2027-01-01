@@ -10,6 +10,7 @@
 1. **Nič nevymýšľať.** Pole, ktoré inzerát ani používateľ nepotvrdil, ostáva `null`. Výnimka: odhad rizika (`rl`) a pešej frekvencie (`ft`) – vtedy text v `risk`/`usage` obsahuje označenie „môj odhad“ / „Doplnené mnou“.
 2. Údaj, ktorý nie je z inzerátu, ale od používateľa (napr. „plne presklený priestor“), sa v texte označí „Doplnené mnou“.
 2a. Pri existujúcej ponuke sa v detaile cez tlačidlo Edit doplní odkaz na inzerát a chýbajúce podklady (text, video, kontakt). Uloží sa v prehliadači. Nové inzeráty sa vkladajú cez Vložiť. Stránka odkaz nestiahne.
+2b. Lokalita sa pri hľadaní, vložení aj zhode berie ako mesto. `Košice`, `Kosice`, `KE`, `Košice 1` a `Košice I` sú mesto Košice.
 3. `content` je text inzerátu doslovne (len `\n` → `<br>`); nepridávať analýzu, tá patrí do `risk`/`yield`/`usage`.
 4. Výnos sa vypočíta **iba** z `rent`; nájomné sa odvodí len z explicitnej sumy alebo percenta uvedeného v inzeráte (PD-08: „nad 6 %“ ⇒ použitá spodná hranica 780 €/mes.).
 5. Zástupné kontakty (napr. `0940000000`) sa v dátach označia v texte a pred ostrým použitím sa nahradia.
